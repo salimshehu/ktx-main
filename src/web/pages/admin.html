@@ -1,0 +1,701 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="robots" content="noindex, nofollow" />
+  <title>TX</title>
+  <link rel="icon" type="image/svg+xml" href="/assets/ton618.svg" />
+  <link rel="alternate icon" type="image/gif" href="/assets/ton618_sketch.gif" />
+
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet" />
+
+  <link rel="stylesheet" href="/index.css" />
+  <style>
+    .admin-main { padding-block: clamp(2.5rem, 5vw, 4rem); }
+    .admin-topbar {
+      display: flex; justify-content: space-between; align-items: flex-end;
+      flex-wrap: wrap; gap: 1.5rem; margin-bottom: 2.5rem; padding-bottom: 1.5rem;
+      border-bottom: 1px solid var(--border-hairline);
+    }
+    .login-shell {
+      max-width: 420px; margin: 4rem auto; background-color: #ffffff;
+      border: 1px solid var(--border-hairline); border-radius: var(--radius-md);
+      padding: 2rem; box-shadow: var(--shadow-card); display: grid; gap: 1.25rem;
+    }
+    .status-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 1.25rem; margin-bottom: 2.5rem; }
+    .stat-card { background-color: #ffffff; border: 1px solid var(--border-hairline); border-radius: var(--radius-md); padding: 1.35rem; }
+    .stat-card__label { font-family: var(--font-mono); font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.08em; color: var(--ink-muted); }
+    .stat-card__val { font-family: var(--font-display); font-size: 1.65rem; font-weight: 600; margin-top: 0.4rem; color: var(--ink-primary); }
+    .admin-panels { display: grid; grid-template-columns: 1.35fr 0.65fr; gap: 1.5rem; align-items: start; }
+    .panel-box { background-color: #ffffff; border: 1px solid var(--border-hairline); border-radius: var(--radius-md); padding: 1.5rem; box-shadow: var(--shadow-subtle); }
+    .panel-box__head { display: flex; justify-content: space-between; align-items: center; gap: 1rem; margin-bottom: 1.25rem; padding-bottom: 0.875rem; border-bottom: 1px solid var(--border-hairline); }
+    .data-table { width: 100%; border-collapse: collapse; font-size: 0.875rem; }
+    .data-table th { text-align: left; font-family: var(--font-mono); font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.06em; color: var(--ink-muted); padding: 0.65rem 0.5rem; border-bottom: 1px solid var(--border-strong); }
+    .data-table td { padding: 0.85rem 0.5rem; border-bottom: 1px solid var(--border-hairline); vertical-align: top; color: var(--ink-secondary); }
+    .data-table td strong { color: var(--ink-primary); font-weight: 500; }
+    .badge-tag { display: inline-block; font-family: var(--font-mono); font-size: 0.7rem; padding: 0.2rem 0.5rem; border-radius: var(--radius-sm); background-color: var(--accent-pine-soft); color: var(--accent-pine); }
+    .btn-sm { padding: 0.35rem 0.7rem; font-size: 0.78rem; border-radius: var(--radius-sm); border: 1px solid var(--border-strong); background: transparent; cursor: pointer; }
+    .btn-sm:hover { background-color: var(--bg-secondary); border-color: var(--ink-primary); }
+    .telemetry-form { display: grid; gap: 0.875rem; margin-top: 1.25rem; padding-top: 1.25rem; border-top: 1px solid var(--border-hairline); }
+    .sector-hub-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 1.35rem; margin-bottom: 2rem; }
+    .sector-card {
+      background-color: #ffffff; border: 1px solid var(--border-hairline); border-radius: var(--radius-md);
+      padding: 1.5rem; box-shadow: var(--shadow-subtle); display: flex; flex-direction: column; justify-content: space-between; gap: 1rem;
+      border-top: 3px solid var(--accent-pine);
+    }
+    .sector-card__meta { font-family: var(--font-mono); font-size: 0.74rem; color: var(--ink-muted); }
+    .sector-card__counts { display: grid; grid-template-columns: repeat(2, 1fr); gap: 0.5rem; font-size: 0.82rem; color: var(--ink-secondary); }
+    .sector-nav-bar {
+      display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 1rem;
+      margin-bottom: 1.5rem; padding: 1rem 1.25rem; background: #ffffff;
+      border: 1px solid var(--border-hairline); border-radius: var(--radius-md);
+    }
+    @media (max-width: 1024px) {
+      .status-grid { grid-template-columns: repeat(2, 1fr); }
+      .admin-panels, .sector-hub-grid { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <header class="site-header" id="site-header">
+    <div class="container header-inner">
+      <a href="/" class="brand-mark" aria-label="TX Admin Console">
+        <span class="brand-mark__emblem" aria-hidden="true">
+          <svg class="ton618-sketch" viewBox="0 0 40 40" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <path class="ton618-jet" d="M20 2L20 13M20 27L20 38" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-dasharray="2 2" />
+            <g class="ton618-disk">
+              <ellipse cx="20" cy="20" rx="17" ry="6.2" transform="rotate(-24 20 20)" stroke="currentColor" stroke-width="1.25" stroke-dasharray="5 3 2 3" />
+              <ellipse cx="20" cy="20" rx="14.5" ry="5" transform="rotate(-24 20 20)" stroke="currentColor" stroke-width="0.9" stroke-opacity="0.7" />
+            </g>
+            <g class="ton618-disk-inner">
+              <circle cx="20" cy="20" r="6.8" stroke="currentColor" stroke-width="1.35" stroke-dasharray="6 2.5" />
+            </g>
+            <circle cx="20" cy="20" r="3.4" fill="currentColor" />
+          </svg>
+        </span>
+        <span>TX</span>
+        <span class="brand-mark__sub">Admin Subdomain</span>
+      </a>
+
+      <div class="header-actions">
+        <a href="#" class="btn btn--secondary" id="back-to-site-btn">&larr; Public Site</a>
+        <button class="btn btn--secondary" id="logout-btn" type="button" style="display: none;">Sign Out</button>
+        <button class="btn btn--primary" id="refresh-admin-btn" type="button" style="display: none;">Refresh</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="admin-main">
+    <div class="container">
+      <!-- Admin Login Gate -->
+      <form class="login-shell" id="admin-login-box" novalidate>
+        <div>
+          <span class="eyebrow">Restricted Subdomain</span>
+          <h1 class="section-title" style="font-size: 1.55rem; margin-top: 0.35rem;">TX Admin Sign In</h1>
+          <p style="font-size: 0.875rem; color: var(--ink-secondary); margin-top: 0.35rem;">
+            Sessions are host-locked to this admin subdomain.
+          </p>
+        </div>
+        <div class="form-field">
+          <label for="login-username">Username</label>
+          <input type="text" id="login-username" name="username" value="admin" required />
+        </div>
+        <div class="form-field">
+          <label for="login-password">Password</label>
+          <input type="password" id="login-password" name="password" placeholder="tx_admin_pass" required />
+        </div>
+        <button type="submit" class="btn btn--primary" id="login-submit-btn">Sign In</button>
+        <div class="form-feedback" id="login-feedback" role="status" aria-live="polite"></div>
+      </form>
+
+      <!-- Authenticated Admin Dashboard -->
+      <div id="admin-dashboard" style="display: none;">
+        <div class="admin-topbar">
+          <div>
+            <span class="eyebrow">Operations &amp; Database Console</span>
+            <h2 class="section-title" style="margin-top: 0.4rem;">TX Core Administration</h2>
+          </div>
+          <div style="display: flex; gap: 0.65rem; flex-wrap: wrap; align-items: center;">
+            <div id="admin-role-badge" class="badge-tag" style="background: rgba(184, 93, 59, 0.12); color: #B85D3B;">Role: —</div>
+            <div id="admin-pg-badge" class="badge-tag">Checking PostgreSQL...</div>
+          </div>
+        </div>
+
+        <nav class="sector-nav-bar" id="admin-partition-bar" aria-label="Admin Sector Partitions" style="display: none;">
+          <div style="display: flex; gap: 0.5rem; flex-wrap: wrap; align-items: center;">
+            <span class="sector-card__meta" style="margin-right: 0.35rem;">PARTITIONS:</span>
+            <button type="button" class="btn-sm" id="partition-tab-overview">Overview (Super Admin)</button>
+            <button type="button" class="btn-sm" data-enter-sector="agriculture">farmS</button>
+            <button type="button" class="btn-sm" data-enter-sector="logistics">Tlog</button>
+            <button type="button" class="btn-sm" data-enter-sector="biotech">Biotx</button>
+            <button type="button" class="btn-sm" data-enter-sector="aiml">techx</button>
+          </div>
+          <span class="sector-card__meta" id="partition-access-note">Super Admin controls all sector privileges</span>
+        </nav>
+
+        <div id="admin-overview-view">
+          <section class="status-grid" aria-label="System Metrics" style="display: none;">
+            <div class="stat-card">
+              <div class="stat-card__label">Registered Users</div>
+              <div class="stat-card__val" id="stat-users">—</div>
+            </div>
+            <div class="stat-card">
+              <div class="stat-card__label">Registered Farms</div>
+              <div class="stat-card__val" id="stat-farms">—</div>
+            </div>
+            <div class="stat-card">
+              <div class="stat-card__label">Total Farmland</div>
+              <div class="stat-card__val" id="stat-hectares">—</div>
+            </div>
+            <div class="stat-card">
+              <div class="stat-card__label">Accurate AI Predictions</div>
+              <div class="stat-card__val" id="stat-predictions">—</div>
+            </div>
+            <div class="stat-card">
+              <div class="stat-card__label">Projected Total Yield</div>
+              <div class="stat-card__val" id="stat-yield">—</div>
+            </div>
+            <div class="stat-card">
+              <div class="stat-card__label">Field Observations</div>
+              <div class="stat-card__val" id="stat-observations">—</div>
+            </div>
+            <div class="stat-card">
+              <div class="stat-card__label">Satellite &amp; Historical</div>
+              <div class="stat-card__val" id="stat-sat-records">—</div>
+            </div>
+            <div class="stat-card">
+              <div class="stat-card__label">Inquiries &amp; Telemetry</div>
+              <div class="stat-card__val" id="stat-ops">—</div>
+            </div>
+          </section>
+
+          <section aria-labelledby="sectors-hub-heading" style="margin-bottom: 2rem;">
+            <div style="display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 1rem; flex-wrap: wrap; gap: 0.5rem;">
+              <h2 style="font-size: 1.35rem;" id="sectors-hub-heading">Sector Database Workspaces</h2>
+              <span class="sector-card__meta">Select a sector to enter its isolated database resources</span>
+            </div>
+            <div class="sector-hub-grid" id="sector-hub-grid">
+              <div class="sector-card" data-sector-card="agriculture">
+                <div>
+                  <div class="sector-card__meta">DIVISION: AGRICULTURE // FARMSENSE</div>
+                  <h3 style="font-size: 1.35rem; margin-top: 0.3rem;">farmS</h3>
+                  <p style="font-size: 0.85rem; color: var(--ink-secondary); margin-top: 0.35rem;">
+                    Farms, GPS observations, historical soil/yield records, satellite imagery, users, inquiries &amp; telemetry.
+                  </p>
+                </div>
+                <div class="sector-card__counts" id="hub-counts-agriculture">Loading sector counts...</div>
+                <button type="button" class="btn btn--primary" data-enter-sector="agriculture">Enter farmS Data &rarr;</button>
+              </div>
+
+              <div class="sector-card" data-sector-card="logistics">
+                <div>
+                  <div class="sector-card__meta">DIVISION: LOGISTICS // TLOG</div>
+                  <h3 style="font-size: 1.35rem; margin-top: 0.3rem;">Tlog</h3>
+                  <p style="font-size: 0.85rem; color: var(--ink-secondary); margin-top: 0.35rem;">
+                    Tlog passenger &amp; cargo dispatches, GPS fleet routing, registered users &amp; inquiries.
+                  </p>
+                </div>
+                <div class="sector-card__counts" id="hub-counts-logistics">Loading sector counts...</div>
+                <button type="button" class="btn btn--primary" data-enter-sector="logistics">Enter Tlog Data &rarr;</button>
+              </div>
+
+              <div class="sector-card" data-sector-card="biotech">
+                <div>
+                  <div class="sector-card__meta">DIVISION: BIOTECH // BIOTX</div>
+                  <h3 style="font-size: 1.35rem; margin-top: 0.3rem;">Biotx</h3>
+                  <p style="font-size: 0.85rem; color: var(--ink-secondary); margin-top: 0.35rem;">
+                    Microbial fermentation &amp; bio-inoculant telemetry, deployments, registered users &amp; inquiries.
+                  </p>
+                </div>
+                <div class="sector-card__counts" id="hub-counts-biotech">Loading sector counts...</div>
+                <button type="button" class="btn btn--primary" data-enter-sector="biotech">Enter Biotx Data &rarr;</button>
+              </div>
+
+              <div class="sector-card" data-sector-card="aiml">
+                <div>
+                  <div class="sector-card__meta">DIVISION: AI/ML // TECHX</div>
+                  <h3 style="font-size: 1.35rem; margin-top: 0.3rem;">techx</h3>
+                  <p style="font-size: 0.85rem; color: var(--ink-secondary); margin-top: 0.35rem;">
+                    Edge AI &amp; sovereign compute telemetry, deployments, registered users &amp; inquiries.
+                  </p>
+                </div>
+                <div class="sector-card__counts" id="hub-counts-aiml">Loading sector counts...</div>
+                <button type="button" class="btn btn--primary" data-enter-sector="aiml">Enter techx Data &rarr;</button>
+              </div>
+            </div>
+          </section>
+
+          <section class="panel-box" id="overview-users-panel" style="display: none; margin-bottom: 2rem;" aria-labelledby="overview-users-heading">
+            <div class="panel-box__head">
+              <h2 style="font-size: 1.25rem;" id="overview-users-heading">All Registered Users (Complete User Data)</h2>
+              <span class="badge-tag" id="overview-users-badge">0 Users</span>
+            </div>
+            <div style="overflow-x: auto;">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th>ID &amp; User</th>
+                    <th>Location &amp; Language</th>
+                    <th>Verifiable ID &amp; Services</th>
+                    <th>Registered Farms &amp; Area</th>
+                    <th>AI Health, Yield &amp; Advice</th>
+                    <th>Observations &amp; Inquiries</th>
+                  </tr>
+                </thead>
+                <tbody id="overview-users-tbody">
+                  <tr><td colspan="6">Loading complete user records...</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </section>
+
+          <!-- Super Admin Control Panel (Only visible to Super Admin / manage_admins) -->
+          <section class="panel-box" id="super-admin-panel" style="display: none; margin-bottom: 2rem; border-top: 3px solid #B85D3B;" aria-labelledby="super-admin-heading">
+            <div class="panel-box__head">
+              <div>
+                <span class="eyebrow" style="font-size: 0.7rem;">Super Admin Exclusive</span>
+                <h2 style="font-size: 1.25rem;" id="super-admin-heading">Admin &amp; Privilege Management</h2>
+              </div>
+              <span class="badge-tag" id="stat-admins-badge">1 Admin</span>
+            </div>
+
+            <form id="assign-admin-form" style="display: grid; gap: 0.9rem; padding-bottom: 1.25rem; margin-bottom: 1.25rem; border-bottom: 1px solid var(--border-hairline);">
+              <input type="hidden" id="admin-edit-id" value="" />
+              <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 0.75rem;">
+                <div class="form-field">
+                  <label for="adm-username">Admin Username</label>
+                  <input type="text" id="adm-username" placeholder="e.g. musa_farms" required />
+                </div>
+                <div class="form-field">
+                  <label for="adm-fullname">Full Name</label>
+                  <input type="text" id="adm-fullname" placeholder="e.g. Musa Ibrahim" required />
+                </div>
+                <div class="form-field">
+                  <label for="adm-function">Assigned Function</label>
+                  <input type="text" id="adm-function" placeholder="e.g. farmS Agronomist Admin" required />
+                </div>
+                <div class="form-field">
+                  <label for="adm-password">Password <small id="adm-pwd-hint">(min 6 chars)</small></label>
+                  <input type="password" id="adm-password" placeholder="Strong password" />
+                </div>
+              </div>
+
+              <div>
+                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.45rem;">
+                  <label style="font-size: 0.82rem; font-weight: 600;">Assign Privileges</label>
+                  <button type="button" class="btn-sm" id="adm-select-all-btn">Select All Privileges</button>
+                </div>
+                <div id="adm-priv-checkboxes" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(195px, 1fr)); gap: 0.45rem; font-size: 0.82rem;">
+                  <label><input type="checkbox" name="priv" value="view_overview" checked /> View Overview &amp; Users</label>
+                  <label><input type="checkbox" name="priv" value="view_farms" /> Enter farmS (Agriculture)</label>
+                  <label><input type="checkbox" name="priv" value="view_mining" /> Enter Tlog (Logistics &amp; Mobility)</label>
+                  <label><input type="checkbox" name="priv" value="view_biotech" /> Enter Biotx (Biotech)</label>
+                  <label><input type="checkbox" name="priv" value="view_aiml" /> Enter techx (AI/ML)</label>
+                  <label><input type="checkbox" name="priv" value="manage_inquiries" /> Resolve Inquiries</label>
+                  <label><input type="checkbox" name="priv" value="push_telemetry" /> Push Telemetry</label>
+                  <label><input type="checkbox" name="priv" value="manage_admins" /> Manage Admins</label>
+                </div>
+              </div>
+
+              <div style="display: flex; gap: 0.65rem; align-items: center; flex-wrap: wrap;">
+                <button type="submit" class="btn btn--primary" id="adm-submit-btn">Assign New Admin</button>
+                <button type="button" class="btn btn--secondary" id="adm-cancel-edit-btn" style="display: none;">Cancel Edit</button>
+                <div class="form-feedback" id="assign-admin-feedback" role="status" aria-live="polite" style="margin: 0;"></div>
+              </div>
+            </form>
+
+            <div style="overflow-x: auto;">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th>ID &amp; Username</th>
+                    <th>Name &amp; Assigned Function</th>
+                    <th>Role</th>
+                    <th>Assigned Privileges</th>
+                    <th>Status &amp; Actions</th>
+                  </tr>
+                </thead>
+                <tbody id="admins-tbody">
+                  <tr><td colspan="5">Loading admin accounts...</td></tr>
+                </tbody>
+              </table>
+            </div>
+
+            <div style="margin-top: 1.5rem; padding-top: 1.25rem; border-top: 1px solid var(--border-hairline);">
+              <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.75rem;">
+                <h3 style="font-size: 1.05rem;">Security Audit Logs</h3>
+                <span class="badge-tag" id="stat-audit-badge">0 Events</span>
+              </div>
+              <div style="overflow-x: auto;">
+                <table class="data-table">
+                  <thead>
+                    <tr>
+                      <th>Time</th>
+                      <th>Actor</th>
+                      <th>Action</th>
+                      <th>Target</th>
+                      <th>IP Address</th>
+                    </tr>
+                  </thead>
+                  <tbody id="audit-logs-tbody">
+                    <tr><td colspan="5">Loading audit logs...</td></tr>
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          </section>
+        </div>
+
+        <!-- Dedicated Single-Sector Database Workspace -->
+        <div id="admin-sector-view" style="display: none;">
+          <div class="sector-nav-bar">
+            <div style="display: flex; align-items: center; gap: 1rem; flex-wrap: wrap;">
+              <button type="button" class="btn btn--secondary" id="back-to-sectors-btn">&larr; All Sectors</button>
+              <div>
+                <div class="sector-card__meta" id="sec-view-eyebrow">SECTOR DATABASE</div>
+                <h2 style="font-size: 1.45rem; margin-top: 0.1rem;" id="sec-view-title">Sector</h2>
+              </div>
+            </div>
+            <div style="display: none; gap: 0.5rem; flex-wrap: wrap;" id="sec-quick-switch">
+              <button type="button" class="btn-sm" data-enter-sector="agriculture">farmS</button>
+              <button type="button" class="btn-sm" data-enter-sector="logistics">Tlog</button>
+              <button type="button" class="btn-sm" data-enter-sector="biotech">Biotx</button>
+              <button type="button" class="btn-sm" data-enter-sector="aiml">techx</button>
+            </div>
+          </div>
+
+          <section class="panel-box" id="sec-division-meta" style="margin-bottom: 1.5rem;">
+            <div class="panel-box__head" style="margin-bottom: 0.75rem;">
+              <h3 style="font-size: 1.1rem;" id="sec-sys-name">System</h3>
+              <span class="badge-tag" id="sec-sys-status">—</span>
+            </div>
+            <p style="font-size: 0.88rem; color: var(--ink-secondary);" id="sec-sys-desc">—</p>
+            <div style="display: flex; gap: 1.5rem; flex-wrap: wrap; margin-top: 0.75rem; font-family: var(--font-mono); font-size: 0.76rem; color: var(--ink-muted);" id="sec-sys-kpis"></div>
+          </section>
+
+          <div class="admin-panels">
+            <section class="panel-box">
+              <div class="panel-box__head">
+                <h3 style="font-size: 1.15rem;">Sector Inquiries</h3>
+                <span class="badge-tag" id="sec-inq-badge">0 Inquiries</span>
+              </div>
+              <div style="overflow-x: auto;">
+                <table class="data-table">
+                  <thead>
+                    <tr>
+                      <th>ID</th>
+                      <th>Contact</th>
+                      <th>Message</th>
+                      <th>Action</th>
+                    </tr>
+                  </thead>
+                  <tbody id="sec-inquiries-tbody">
+                    <tr><td colspan="4">Loading...</td></tr>
+                  </tbody>
+                </table>
+              </div>
+            </section>
+
+            <section class="panel-box">
+              <div class="panel-box__head">
+                <h3 style="font-size: 1.15rem;">Sector Telemetry</h3>
+                <span class="badge-tag" id="sec-tel-badge">0 Readings</span>
+              </div>
+              <div style="overflow-x: auto;">
+                <table class="data-table">
+                  <thead>
+                    <tr>
+                      <th>Node</th>
+                      <th>Metric</th>
+                      <th>Value</th>
+                    </tr>
+                  </thead>
+                  <tbody id="sec-telemetry-tbody">
+                    <tr><td colspan="3">Loading...</td></tr>
+                  </tbody>
+                </table>
+              </div>
+
+              <form class="telemetry-form" id="sec-telemetry-form">
+                <div class="eyebrow">Log Reading to This Sector</div>
+                <input type="hidden" id="sec-tel-division" value="agriculture" />
+                <div class="form-field">
+                  <label for="sec-tel-node">Node ID</label>
+                  <input type="text" id="sec-tel-node" placeholder="NODE-01" required />
+                </div>
+                <div class="form-row">
+                  <div class="form-field">
+                    <label for="sec-tel-metric">Metric</label>
+                    <input type="text" id="sec-tel-metric" placeholder="METRIC_NAME" required />
+                  </div>
+                  <div class="form-field">
+                    <label for="sec-tel-value">Value</label>
+                    <input type="text" id="sec-tel-value" placeholder="98.4%" required />
+                  </div>
+                </div>
+                <button type="submit" class="btn btn--primary">Push to PostgreSQL</button>
+              </form>
+            </section>
+          </div>
+
+          <section class="panel-box" style="margin-top: 1.5rem;">
+            <div class="panel-box__head">
+              <h3 style="font-size: 1.15rem;">Registered Sector Users</h3>
+              <span class="badge-tag" id="sec-users-badge">0 Users</span>
+            </div>
+            <div style="overflow-x: auto;">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th>ID &amp; User</th>
+                    <th>Location &amp; Language</th>
+                    <th>Verifiable ID &amp; Services</th>
+                    <th>Registered Farms &amp; Area</th>
+                    <th>AI Health, Yield &amp; Advice</th>
+                    <th>Observations &amp; Inquiries</th>
+                  </tr>
+                </thead>
+                <tbody id="sec-users-tbody">
+                  <tr><td colspan="6">Loading...</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </section>
+
+          <section class="panel-box" style="margin-top: 1.5rem;">
+            <div class="panel-box__head">
+              <h3 style="font-size: 1.15rem;">Sector Deployments</h3>
+              <span class="badge-tag" id="sec-dep-badge">0 Deployments</span>
+            </div>
+            <div style="overflow-x: auto;">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th>ID</th>
+                    <th>Title</th>
+                    <th>Summary</th>
+                    <th>Outcome</th>
+                  </tr>
+                </thead>
+                <tbody id="sec-deployments-tbody">
+                  <tr><td colspan="4">Loading...</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </section>
+
+          <!-- farmS-Exclusive Database Resources -->
+          <div id="sec-farms-resources" style="display: none;">
+            <section class="panel-box" style="margin-top: 1.5rem;">
+              <div class="panel-box__head">
+                <h3 style="font-size: 1.15rem;">Registered Farms (farmS Walk-Around GPS)</h3>
+                <span class="badge-tag" id="sec-farms-badge">0 Farms</span>
+              </div>
+              <div style="overflow-x: auto;">
+                <table class="data-table">
+                  <thead>
+                    <tr>
+                      <th>ID</th>
+                      <th>Farmer</th>
+                      <th>Farm &amp; Crop</th>
+                      <th>Area &amp; GPS Points</th>
+                      <th>Plan Tier</th>
+                    </tr>
+                  </thead>
+                  <tbody id="sec-farms-tbody">
+                    <tr><td colspan="5">Loading...</td></tr>
+                  </tbody>
+                </table>
+              </div>
+            </section>
+
+            <section class="panel-box" id="sec-ai-reports-panel" style="margin-top: 1.5rem;">
+              <div class="panel-box__head">
+                <h3 style="font-size: 1.15rem;">AI Field Predictions, Yield Detection &amp; Recommendations</h3>
+                <span class="badge-tag" id="sec-ai-badge">0 AI Reports</span>
+              </div>
+              <div style="overflow-x: auto;">
+                <table class="data-table">
+                  <thead>
+                    <tr>
+                      <th>Farm &amp; Crop</th>
+                      <th>AI Health &amp; Spectral Indices</th>
+                      <th>Detected Yield</th>
+                      <th>Fertilizer, Water &amp; Crop Advice</th>
+                      <th>AI Interpretation &amp; Attention Zones</th>
+                    </tr>
+                  </thead>
+                  <tbody id="sec-ai-tbody">
+                    <tr><td colspan="5">Loading AI field reports...</td></tr>
+                  </tbody>
+                </table>
+              </div>
+            </section>
+
+            <section class="panel-box" style="margin-top: 1.5rem;">
+              <div class="panel-box__head">
+                <h3 style="font-size: 1.15rem;">Field Observations (farm_observations)</h3>
+                <span class="badge-tag" id="sec-obs-badge">0 Observations</span>
+              </div>
+              <div style="overflow-x: auto;">
+                <table class="data-table">
+                  <thead>
+                    <tr>
+                      <th>ID</th>
+                      <th>Farm</th>
+                      <th>Observation</th>
+                      <th>Type &amp; Severity</th>
+                      <th>Status</th>
+                    </tr>
+                  </thead>
+                  <tbody id="sec-obs-tbody">
+                    <tr><td colspan="5">Loading...</td></tr>
+                  </tbody>
+                </table>
+              </div>
+            </section>
+
+            <section class="panel-box" style="margin-top: 1.5rem;">
+              <div class="panel-box__head">
+                <h3 style="font-size: 1.15rem;">Historical Field Records (field_historical_records)</h3>
+                <span class="badge-tag" id="sec-hist-badge">0 Records</span>
+              </div>
+              <div style="overflow-x: auto;">
+                <table class="data-table">
+                  <thead>
+                    <tr>
+                      <th>Region</th>
+                      <th>Season</th>
+                      <th>Crop</th>
+                      <th>Moisture / Temp / Rain</th>
+                      <th>NPK &amp; NDVI</th>
+                    </tr>
+                  </thead>
+                  <tbody id="sec-hist-tbody">
+                    <tr><td colspan="5">Loading...</td></tr>
+                  </tbody>
+                </table>
+              </div>
+            </section>
+
+            <section class="panel-box" style="margin-top: 1.5rem;">
+              <div class="panel-box__head">
+                <h3 style="font-size: 1.15rem;">Satellite Imagery History (satellite_imagery_history)</h3>
+                <span class="badge-tag" id="sec-sat-badge">0 Passes</span>
+              </div>
+              <div style="overflow-x: auto;">
+                <table class="data-table">
+                  <thead>
+                    <tr>
+                      <th>Region</th>
+                      <th>Season / Date</th>
+                      <th>Crop Cultivated</th>
+                      <th>NDVI / NDRE / NDWI</th>
+                      <th>Health Label</th>
+                    </tr>
+                  </thead>
+                  <tbody id="sec-sat-tbody">
+                    <tr><td colspan="5">Loading...</td></tr>
+                  </tbody>
+                </table>
+              </div>
+            </section>
+          </div>
+
+          <!-- Tlog Specific: Tlog Dispatches -->
+          <section class="panel-box" id="sec-tlog-panel" style="display: none; margin-top: 1.5rem;">
+            <div class="panel-box__head">
+              <h3 style="font-size: 1.15rem;">Tlog Dispatches &amp; Fleet Runs</h3>
+              <span class="badge-tag" id="sec-tlog-badge">0 Dispatches</span>
+            </div>
+            <div style="overflow-x: auto;">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th>Mode &amp; Plate</th>
+                    <th>Rider &amp; Captain</th>
+                    <th>Route (Pickup &rarr; Dropoff)</th>
+                    <th>Distance &amp; Fare</th>
+                    <th>Status</th>
+                  </tr>
+                </thead>
+                <tbody id="sec-tlog-tbody">
+                  <tr><td colspan="5">Loading Tlog dispatches...</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </section>
+
+          <!-- Sector-Scoped Admin & Privilege Allocation Panel (Super Admin Only) -->
+          <section class="panel-box" id="sec-admin-panel" style="display: none; margin-top: 1.5rem; border-top: 3px solid #B85D3B;">
+            <div class="panel-box__head">
+              <div>
+                <span class="eyebrow" style="font-size: 0.7rem;">Super Admin Exclusive // Sector Privilege Allocation</span>
+                <h3 style="font-size: 1.15rem;" id="sec-admin-title">Sector Admin Panel</h3>
+              </div>
+              <span class="badge-tag" id="sec-admin-badge">0 Admins</span>
+            </div>
+
+            <form id="sec-assign-admin-form" style="display: grid; gap: 0.85rem; padding-bottom: 1.15rem; margin-bottom: 1.15rem; border-bottom: 1px solid var(--border-hairline);">
+              <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 0.75rem;">
+                <div class="form-field">
+                  <label for="sec-adm-username">Admin Username</label>
+                  <input type="text" id="sec-adm-username" placeholder="e.g. sector_lead" required />
+                </div>
+                <div class="form-field">
+                  <label for="sec-adm-fullname">Full Name</label>
+                  <input type="text" id="sec-adm-fullname" placeholder="e.g. Sadiq Bello" required />
+                </div>
+                <div class="form-field">
+                  <label for="sec-adm-function">Assigned Function</label>
+                  <input type="text" id="sec-adm-function" placeholder="e.g. Sector Lead" required />
+                </div>
+                <div class="form-field">
+                  <label for="sec-adm-password">Password (min 6 chars)</label>
+                  <input type="password" id="sec-adm-password" placeholder="••••••" required />
+                </div>
+              </div>
+
+              <div class="form-field">
+                <label>Allocate Privileges for This Sector</label>
+                <div id="sec-adm-priv-checkboxes" style="display: flex; flex-wrap: wrap; gap: 0.75rem; font-size: 0.82rem;">
+                  <label><input type="checkbox" name="sec_priv" value="sector_access" checked /> Access This Sector Data</label>
+                  <label><input type="checkbox" name="sec_priv" value="manage_inquiries" checked /> Resolve Inquiries</label>
+                  <label><input type="checkbox" name="sec_priv" value="push_telemetry" /> Push Telemetry</label>
+                  <label><input type="checkbox" name="sec_priv" value="view_overview" /> View Global Overview</label>
+                </div>
+              </div>
+
+              <div style="display: flex; gap: 0.65rem; align-items: center; flex-wrap: wrap;">
+                <button type="submit" class="btn btn--primary" id="sec-adm-submit-btn">Add Admin to Sector</button>
+                <div class="form-feedback" id="sec-assign-admin-feedback" role="status" aria-live="polite" style="margin: 0;"></div>
+              </div>
+            </form>
+
+            <div style="overflow-x: auto;">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th>Admin</th>
+                    <th>Function &amp; Role</th>
+                    <th>Allocated Privileges</th>
+                    <th>Sector Access &amp; Actions</th>
+                  </tr>
+                </thead>
+                <tbody id="sec-admins-tbody">
+                  <tr><td colspan="4">Loading sector admins...</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </section>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <script src="/src/web/js/admin.js"></script>
+</body>
+</html>

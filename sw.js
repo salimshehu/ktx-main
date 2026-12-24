@@ -1,4 +1,4 @@
-const CACHE_NAME = 'farms-offline-v20';
+const CACHE_NAME = 'farms-offline-v21';
 const APP_SHELL = [
   '/',
   '/index.html',
@@ -10,11 +10,31 @@ const APP_SHELL = [
   '/biotx',
   '/techx',
   '/index.css',
-  '/main.js',
-  '/cropAdvisor.js',
-  '/fieldNavigator.js',
-  '/hausaLocalization.js',
-  '/farmHealthAI.js',
+  '/src/web/js/main.js',
+  '/src/web/js/core/api.js',
+  '/src/web/js/core/dom.js',
+  '/src/web/js/core/offline.js',
+  '/src/web/js/site/header.js',
+  '/src/web/js/site/slideshow.js',
+  '/src/web/js/site/sectorPanel.js',
+  '/src/web/js/site/previews.js',
+  '/src/web/js/site/reviews.js',
+  '/src/web/js/site/mobileApp.js',
+  '/src/web/js/site/contact.js',
+  '/src/web/js/site/heroCanvas.js',
+  '/src/web/js/i18n/hausa.js',
+  '/src/web/js/forms/registration.js',
+  '/src/web/js/farms/hub.js',
+  '/src/web/js/farms/walkMapper.js',
+  '/src/web/js/farms/satellite.js',
+  '/src/web/js/farms/navigator.js',
+  '/src/web/js/farms/aiHealth.js',
+  '/src/web/js/farms/insights.js',
+  '/src/web/js/tlog/tride.js',
+  '/src/shared/cropAdvisor.js',
+  '/src/shared/farmHealthAI.js',
+  '/src/shared/fieldNavigator.js',
+  '/src/shared/hausaLocalization.js',
 ];
 
 self.addEventListener('install', (event) => {

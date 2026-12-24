@@ -1,0 +1,318 @@
+import { pool, encryptSensitiveField } from '../db/index.js';
+import { recommendCropForPolygon, recommendCropForFarm } from '../services/cropAdvisor.js';
+import {
+  predictHealthForPolygon,
+  predictHealthForFarm,
+  recommendFromAIForPolygon,
+  recommendFromAIForFarm,
+} from '../services/farmHealthAI.js';
+import { getSatelliteBasemapCatalog, fetchSentinel2Scenes } from '../services/satelliteImagery.js';
+import { syncSatelliteAndCoEngines, getSatelliteSyncStatus } from '../services/satelliteSync.js';
+import { runUnifiedAIEngineForFarm } from '../services/aiEngine.js';
+import { detectNigerianLanguage } from '../../shared/hausaLocalization.js';
+import { checkRateLimit, getClientIp } from '../http/security.js';
+
+export async function handleFarmsRoutes(ctx) {
+  const { req, res, url, secHeaders, readJsonBody, sendJson } = ctx;
+
+  if (req.method === 'GET' && url.pathname === '/api/farms/historical-records') {
+    const { rows } = await pool.query('SELECT * FROM field_historical_records ORDER BY id ASC');
+    sendJson(res, 200, { records: rows }, secHeaders);
+    return true;
+  }
+
+  if (req.method === 'GET' && url.pathname === '/api/farms/satellite-history') {
+    const { rows } = await pool.query('SELECT * FROM satellite_imagery_history ORDER BY captured_at ASC');
+    sendJson(res, 200, { records: rows }, secHeaders);
+    return true;
+  }
+
+  if (req.method === 'GET' && url.pathname === '/api/farms/satellite-sources') {
+    sendJson(
+      res,
+      200,
+      {
+        basemaps: getSatelliteBasemapCatalog(),
+        stac_provider: {
+          name: 'Element84 Earth Search',
+          collection: 'sentinel-2-l2a',
+          resolution: '10m multispectral',
+          free: true,
+          apiKeyRequired: false,
+        },
+      },
+      secHeaders
+    );
+    return true;
+  }
+
+  if (req.method === 'GET' && url.pathname === '/api/farms/satellite-scenes') {
+    const lat = Number(url.searchParams.get('lat') ?? 11.98);
+    const lng = Number(url.searchParams.get('lng') ?? 8.52);
+    const cloudMax = Number(url.searchParams.get('cloudMax') ?? 35);
+    const limit = Number(url.searchParams.get('limit') ?? 6);
+    if (!Number.isFinite(lat) || !Number.isFinite(lng)) {
+      sendJson(res, 400, { error: 'Valid numeric lat and lng query parameters are required.' }, secHeaders);
+      return true;
+    }
+    const data = await fetchSentinel2Scenes({ lat, lng, cloudMax, limit });
+    sendJson(res, 200, data, secHeaders);
+    return true;
+  }
+
+  if (req.method === 'GET' && url.pathname === '/api/farms/satellite-sync-status') {
+    sendJson(res, 200, getSatelliteSyncStatus(), secHeaders);
+    return true;
+  }
+
+  if (req.method === 'POST' && url.pathname === '/api/farms/satellite-sync') {
+    const result = await syncSatelliteAndCoEngines(pool);
+    sendJson(res, 200, result, secHeaders);
+    return true;
+  }
+
+  if (req.method === 'POST' && url.pathname === '/api/farms/predict-health') {
+    const body = await readJsonBody(req);
+    const coordinates = Array.isArray(body.coordinates) ? body.coordinates : [];
+    if (coordinates.length < 3) {
+      sendJson(res, 400, { error: 'At least 3 GPS coordinates are required.' }, secHeaders);
+      return true;
+    }
+    const prediction = await predictHealthForPolygon(pool, coordinates, body.weather || {}, body.crop_type || 'Maize');
+    sendJson(res, 200, prediction, secHeaders);
+    return true;
+  }
+
+  if (req.method === 'POST' && url.pathname === '/api/farms/ai-recommendations') {
+    const body = await readJsonBody(req);
+    const coordinates = Array.isArray(body.coordinates) ? body.coordinates : [];
+    if (coordinates.length < 3) {
+      sendJson(res, 400, { error: 'At least 3 GPS coordinates are required.' }, secHeaders);
+      return true;
+    }
+    const recommendations = await recommendFromAIForPolygon(
+      pool,
+      coordinates,
+      body.weather || {},
+      body.crop_type || 'Maize'
+    );
+    sendJson(res, 200, recommendations, secHeaders);
+    return true;
+  }
+
+  if (req.method === 'POST' && url.pathname === '/api/farms/recommend-crop') {
+    const body = await readJsonBody(req);
+    const coordinates = Array.isArray(body.coordinates) ? body.coordinates : [];
+    if (coordinates.length < 3) {
+      sendJson(res, 400, { error: 'At least 3 GPS coordinates are required.' }, secHeaders);
+      return true;
+    }
+    const recommendation = await recommendCropForPolygon(pool, coordinates, body.current_conditions || {});
+    sendJson(res, 200, recommendation, secHeaders);
+    return true;
+  }
+
+  if (req.method === 'GET' && url.pathname === '/api/farms') {
+    // Public farm list includes coordinates for offline navigation/analysis, excludes private farmer contact PII
+    const { rows } = await pool.query(
+      'SELECT id, farm_name, crop_type, plan_tier, coordinates, area_hectares FROM farms ORDER BY id DESC LIMIT 50'
+    );
+    sendJson(res, 200, { farms: rows }, secHeaders);
+    return true;
+  }
+
+  if (req.method === 'POST' && url.pathname === '/api/farms') {
+    const rl = checkRateLimit(`pub-farm:${getClientIp(req)}`, 30, 5 * 60 * 1000);
+    if (!rl.allowed) {
+      sendJson(res, 429, { error: 'Too many farm registration requests.' }, { ...secHeaders, 'Retry-After': String(rl.retryAfterSec) });
+      return true;
+    }
+
+    const body = await readJsonBody(req);
+    const farmerName = String(body.farmer_name || '').trim();
+    const phoneNumber = String(body.phone_number || body.contact || '').trim();
+    const location = String(body.location || '').trim();
+    const idType = String(body.id_type || 'NIN').trim();
+    const idNumber = String(body.id_number || '').trim();
+    const farmName = String(body.farm_name || '').trim();
+    const cropType = String(body.crop_type || '').trim();
+    const planTier = ['free', 'pro', 'enterprise'].includes(body.plan_tier) ? body.plan_tier : 'free';
+    const coordinates = Array.isArray(body.coordinates) ? body.coordinates : [];
+    const areaHectares = Number(body.area_hectares || 0);
+
+    if (!farmerName || !phoneNumber || !location || !idNumber || !farmName || !cropType || coordinates.length < 3 || areaHectares <= 0) {
+      sendJson(
+        res,
+        400,
+        { error: 'Farmer name, phone number, location, verifiable ID (NIN/ID), farm name, and at least 3 GPS coordinates are required.' },
+        secHeaders
+      );
+      return true;
+    }
+
+    const langInfo = detectNigerianLanguage(location);
+    const preferredLanguage = body.preferred_language || 'en';
+    const encryptedId = encryptSensitiveField(idNumber);
+
+    const { rows } = await pool.query(
+      `INSERT INTO farms (farmer_name, contact, phone_number, location, id_type, id_number, id_verification_status, farm_name, crop_type, plan_tier, coordinates, area_hectares, hausa_dialect, preferred_language)
+       VALUES ($1, $2, $3, $4, $5, $6, 'pending', $7, $8, $9, $10::jsonb, $11, $12, $13)
+       RETURNING id, farm_name, crop_type, plan_tier, location, id_type, id_verification_status, hausa_dialect, preferred_language, coordinates, area_hectares`,
+      [farmerName, phoneNumber, phoneNumber, location, idType, encryptedId, farmName, cropType, planTier, JSON.stringify(coordinates), areaHectares, langInfo.dialect || '', preferredLanguage]
+    );
+    runUnifiedAIEngineForFarm(pool, rows[0].id).catch(() => {});
+    sendJson(res, 201, { farm: rows[0], language_detection: langInfo, status: 'registered' }, secHeaders);
+    return true;
+  }
+
+  if (req.method === 'GET' && /^\/api\/farms\/\d+\/crop-recommendation$/.test(url.pathname)) {
+    const farmId = Number(url.pathname.split('/')[3]);
+    const rec = await recommendCropForFarm(pool, farmId);
+    if (!rec) {
+      sendJson(res, 404, { error: 'Farm not found.' }, secHeaders);
+      return true;
+    }
+    sendJson(res, 200, rec, secHeaders);
+    return true;
+  }
+
+  if (req.method === 'GET' && /^\/api\/farms\/\d+\/observations$/.test(url.pathname)) {
+    const farmId = Number(url.pathname.split('/')[3]);
+    const { rows } = await pool.query(
+      'SELECT * FROM farm_observations WHERE farm_id = $1 ORDER BY status ASC, id DESC',
+      [farmId]
+    );
+    sendJson(res, 200, { observations: rows }, secHeaders);
+    return true;
+  }
+
+  if (req.method === 'POST' && /^\/api\/farms\/\d+\/observations$/.test(url.pathname)) {
+    const farmId = Number(url.pathname.split('/')[3]);
+    const body = await readJsonBody(req);
+    const title = String(body.title || '').trim();
+    const obsType = String(body.observation_type || 'general').trim();
+    const severity = ['low', 'medium', 'high'].includes(body.severity) ? body.severity : 'medium';
+    const notes = String(body.notes || '').trim();
+    const lat = Number(body.lat);
+    const lng = Number(body.lng);
+
+    if (!title || Number.isNaN(lat) || Number.isNaN(lng)) {
+      sendJson(res, 400, { error: 'title, lat, and lng are required.' }, secHeaders);
+      return true;
+    }
+
+    const { rows } = await pool.query(
+      `INSERT INTO farm_observations (farm_id, title, observation_type, severity, notes, lat, lng)
+       VALUES ($1, $2, $3, $4, $5, $6, $7) RETURNING *`,
+      [farmId, title, obsType, severity, notes, lat, lng]
+    );
+    runUnifiedAIEngineForFarm(pool, farmId).catch(() => {});
+    sendJson(res, 201, { observation: rows[0] }, secHeaders);
+    return true;
+  }
+
+  if (req.method === 'POST' && /^\/api\/farms\/\d+\/observations\/\d+\/resolve$/.test(url.pathname)) {
+    const parts = url.pathname.split('/');
+    const farmId = Number(parts[3]);
+    const obsId = Number(parts[5]);
+    const { rows } = await pool.query(
+      `UPDATE farm_observations SET status = 'resolved' WHERE id = $1 AND farm_id = $2 RETURNING *`,
+      [obsId, farmId]
+    );
+    if (!rows.length) {
+      sendJson(res, 404, { error: 'Observation not found.' }, secHeaders);
+      return true;
+    }
+    runUnifiedAIEngineForFarm(pool, farmId).catch(() => {});
+    sendJson(res, 200, { observation: rows[0] }, secHeaders);
+    return true;
+  }
+
+  if (req.method === 'POST' && /^\/api\/farms\/\d+\/ai-sync$/.test(url.pathname)) {
+    const farmId = Number(url.pathname.split('/')[3]);
+    const synced = await runUnifiedAIEngineForFarm(pool, farmId);
+    if (!synced) {
+      sendJson(res, 404, { error: 'Farm not found.' }, secHeaders);
+      return true;
+    }
+    sendJson(res, 200, synced, secHeaders);
+    return true;
+  }
+
+  if (req.method === 'GET' && /^\/api\/farms\/\d+\/ai-health$/.test(url.pathname)) {
+    const farmId = Number(url.pathname.split('/')[3]);
+    const prediction = await predictHealthForFarm(pool, farmId);
+    if (!prediction) {
+      sendJson(res, 404, { error: 'Farm not found.' }, secHeaders);
+      return true;
+    }
+    sendJson(res, 200, prediction, secHeaders);
+    return true;
+  }
+
+  if (req.method === 'GET' && /^\/api\/farms\/\d+\/ai-recommendations$/.test(url.pathname)) {
+    const farmId = Number(url.pathname.split('/')[3]);
+    const rec = await recommendFromAIForFarm(pool, farmId);
+    if (!rec) {
+      sendJson(res, 404, { error: 'Farm not found.' }, secHeaders);
+      return true;
+    }
+    sendJson(res, 200, rec, secHeaders);
+    return true;
+  }
+
+  if (req.method === 'GET' && /^\/api\/farms\/\d+\/insights$/.test(url.pathname)) {
+    const farmId = Number(url.pathname.split('/')[3]);
+    const { rows } = await pool.query('SELECT * FROM farms WHERE id = $1', [farmId]);
+    if (!rows.length) {
+      sendJson(res, 404, { error: 'Farm not found.' }, secHeaders);
+      return true;
+    }
+
+    const farm = rows[0];
+    const unified = await runUnifiedAIEngineForFarm(pool, farm.id);
+    const centroid = unified.centroid;
+    const weather = unified.weather;
+    const aiHealthPrediction = unified.ai_health_prediction;
+    const cropRecommendation = unified.crop_recommendation;
+    const ndviVal = Number(aiHealthPrediction?.spectral_indices?.ndvi ?? 0.72).toFixed(2);
+    const moisture = weather.soil_moisture_pct ?? 42;
+    const isPaid = farm.plan_tier !== 'free';
+
+    sendJson(
+      res,
+      200,
+      {
+        farm_id: farm.id,
+        farm_name: farm.farm_name,
+        crop_type: farm.crop_type,
+        plan_tier: farm.plan_tier,
+        area_hectares: Number(farm.area_hectares),
+        centroid: { lat: Number(centroid.lat.toFixed(4)), lng: Number(centroid.lng.toFixed(4)) },
+        weather,
+        crop_health: {
+          ndvi: Number(ndviVal),
+          status: Number(ndviVal) >= 0.72 ? 'Healthy Canopy' : 'Moderate Moisture Stress',
+          soil_moisture_pct: moisture,
+          pest_risk: isPaid
+            ? `Drought ${aiHealthPrediction?.risk_probabilities?.drought_stress_pct ?? 15}% · Pest ${aiHealthPrediction?.risk_probabilities?.pest_disease_pct ?? 12}%`
+            : 'Upgrade to Pro for Pest Alerts',
+          irrigation_advisory: isPaid
+            ? `Apply ${Math.max(8, Math.round(28 - moisture * 0.4))} mm drip cycle in 48h`
+            : 'Basic weekly advisory (Free Tier)',
+          agronomist_note: isPaid
+            ? `AI Engine (${unified.ai_config.model_version}) verified ${farm.crop_type} canopy at ${farm.area_hectares} ha.`
+            : 'Upgrade to Pro Subscription for dedicated agronomist review & variable-rate maps.',
+        },
+        crop_recommendation: cropRecommendation,
+        ai_health_prediction: aiHealthPrediction,
+        ai_config: unified.ai_config,
+        synced_observations_added: unified.synced_observations_added,
+      },
+      secHeaders
+    );
+    return true;
+  }
+
+  return false;
+}

@@ -115,7 +115,8 @@ export const SCHEMA_SQL = `
     ndwi DOUBLE PRECISION NOT NULL,
     cloud_cover_pct DOUBLE PRECISION NOT NULL DEFAULT 5,
     land_surface_temp_c DOUBLE PRECISION NOT NULL DEFAULT 29,
-    health_label TEXT NOT NULL
+    health_label TEXT NOT NULL,
+    index_source TEXT NOT NULL DEFAULT 'estimated'
   );
 
   CREATE TABLE IF NOT EXISTS admin_accounts (

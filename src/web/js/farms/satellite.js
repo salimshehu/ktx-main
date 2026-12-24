@@ -134,7 +134,11 @@ export function createSatellitePanel(hub) {
       if (syncRes.ok) {
         const syncData = await syncRes.json();
         if (satMapMetaEl) {
-          satMapMetaEl.textContent = `Cloud-streamed (0 local image storage) · ${syncData.new_passes_ingested} new pass(es) · ${syncData.co_engines_updated} co-engine(s) updated`;
+          const measured = syncData.measured_passes ?? 0;
+          const estimated = syncData.estimated_passes ?? 0;
+          satMapMetaEl.textContent =
+            `Cloud-streamed (0 local image storage) · ${syncData.new_passes_ingested} new pass(es) · ` +
+            `${syncData.co_engines_updated} co-engine(s) updated · indices ${measured} measured / ${estimated} estimated`;
         }
         if (hub.activeFarm?.id) {
           await hub.insights.loadFarmInsights(hub.activeFarm.id);

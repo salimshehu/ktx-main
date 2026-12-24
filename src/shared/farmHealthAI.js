@@ -132,6 +132,13 @@ export function analyzeSatelliteTimeSeries(records = [], centroid = { lat: 0, ln
 
   return {
     pass_count: records.length,
+    measured_passes: records.filter((r) => r.index_source === 'stac-band-derived' || r.index_source === 'stac-band-partial').length,
+    estimated_passes: records.filter((r) => r.index_source === 'estimated').length,
+    index_source: records.some((r) => r.index_source === 'stac-band-derived')
+      ? 'stac-band-derived'
+      : records.some((r) => r.index_source === 'stac-band-partial')
+        ? 'stac-band-partial'
+        : 'estimated',
     avg_ndvi: Number((ndviSum / wSum).toFixed(3)),
     avg_ndre: Number((ndreSum / wSum).toFixed(3)),
     avg_ndwi: Number((ndwiSum / wSum).toFixed(3)),
@@ -142,6 +149,7 @@ export function analyzeSatelliteTimeSeries(records = [], centroid = { lat: 0, ln
       crop: r.crop_cultivated,
       ndvi: Number(r.ndvi),
       health_label: r.health_label,
+      index_source: r.index_source || 'estimated',
     })),
   };
 }
@@ -239,6 +247,9 @@ export function predictAndInterpretFarmHealth(
     predicted_status,
     projected_ndvi_14d,
     spectral_indices,
+    spectral_source: sat.index_source,
+    measured_passes: sat.measured_passes,
+    estimated_passes: sat.estimated_passes,
     yield_detection,
     risk_probabilities: {
       drought_stress_pct,

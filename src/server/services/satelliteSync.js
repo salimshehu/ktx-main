@@ -1,5 +1,6 @@
 import { fetchSentinel2Scenes } from './satelliteImagery.js';
 import { runUnifiedAIEngineForFarm } from './aiEngine.js';
+import { computeSceneIndices } from './satelliteIndices.js';
 
 export const DEFAULT_SYNC_INTERVAL_MS = 6 * 60 * 60 * 1000; // 6 hours
 
@@ -12,6 +13,8 @@ const syncState = {
   farms_synced: 0,
   new_passes_ingested: 0,
   co_engines_updated: 0,
+  measured_passes: 0,
+  estimated_passes: 0,
   last_error: null,
 };
 
@@ -39,15 +42,6 @@ function seasonFromDate(dateStr) {
   return 'Dry';
 }
 
-function estimateIndicesFromCloudScene(scene, baselineNdvi = 0.72) {
-  const cloudPenalty = Math.min(0.18, ((Number(scene.cloud_cover) || 0) / 100) * 0.25);
-  const ndvi = Number(Math.max(0.28, Math.min(0.92, baselineNdvi - cloudPenalty + 0.04)).toFixed(2));
-  const ndre = Number(Math.max(0.2, Math.min(0.84, ndvi * 0.78)).toFixed(2));
-  const ndwi = Number(Math.max(-0.2, Math.min(0.6, ndvi * 0.45 - 0.08)).toFixed(2));
-  const health_label = ndvi >= 0.72 ? 'Healthy' : ndvi >= 0.55 ? 'Moderate' : 'Stressed';
-  return { ndvi, ndre, ndwi, health_label };
-}
-
 export async function syncSatelliteAndCoEngines(pool, { fetchImpl = fetch, cloudMax = 35 } = {}) {
   if (syncState.running) {
     return { skipped: true, reason: 'sync-already-in-progress', status: getSatelliteSyncStatus() };
@@ -58,6 +52,8 @@ export async function syncSatelliteAndCoEngines(pool, { fetchImpl = fetch, cloud
   let farmsSynced = 0;
   let newPassesIngested = 0;
   let coEnginesUpdated = 0;
+  let measuredPasses = 0;
+  let estimatedPasses = 0;
 
   try {
     const { rows: farms } = await pool.query(
@@ -65,6 +61,7 @@ export async function syncSatelliteAndCoEngines(pool, { fetchImpl = fetch, cloud
     );
 
     const stacCacheByZone = new Map();
+    const bandCacheByScenePosition = new Map();
 
     for (const farm of farms) {
       farmsSynced += 1;
@@ -90,12 +87,28 @@ export async function syncSatelliteAndCoEngines(pool, { fetchImpl = fetch, cloud
           [latestScene.id, farm.farm_name || zoneKey]
         );
         if (!existing.length) {
-          const indices = estimateIndicesFromCloudScene(latestScene);
+          // Band rasters are expensive to read, so reuse the sample for farms
+          // that sit within roughly the same hundred metres of a scene.
+          const sampleKey = `${latestScene.id}:${centroid.lat.toFixed(3)}:${centroid.lng.toFixed(3)}`;
+          let indices = bandCacheByScenePosition.get(sampleKey);
+          if (!indices) {
+            indices = await computeSceneIndices(latestScene, {
+              lat: centroid.lat,
+              lng: centroid.lng,
+            });
+            bandCacheByScenePosition.set(sampleKey, indices);
+          }
+          if (indices.source === 'stac-band-derived' || indices.source === 'stac-band-partial') {
+            measuredPasses += 1;
+          } else {
+            estimatedPasses += 1;
+          }
+
           const cloudUrl = latestScene.visual_url || latestScene.thumbnail_url || '';
           await pool.query(
             `INSERT INTO satellite_imagery_history
-              (region_name, lat, lng, captured_at, season, crop_cultivated, ndvi, ndre, ndwi, cloud_cover_pct, land_surface_temp_c, health_label, scene_id, cloud_url)
-             VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14)`,
+              (region_name, lat, lng, captured_at, season, crop_cultivated, ndvi, ndre, ndwi, cloud_cover_pct, land_surface_temp_c, health_label, scene_id, cloud_url, index_source)
+             VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15)`,
             [
               farm.farm_name || zoneKey,
               centroid.lat,
@@ -111,6 +124,7 @@ export async function syncSatelliteAndCoEngines(pool, { fetchImpl = fetch, cloud
               indices.health_label,
               latestScene.id,
               cloudUrl,
+              indices.source,
             ]
           );
           newPassesIngested += 1;
@@ -128,6 +142,8 @@ export async function syncSatelliteAndCoEngines(pool, { fetchImpl = fetch, cloud
     syncState.farms_synced = farmsSynced;
     syncState.new_passes_ingested = newPassesIngested;
     syncState.co_engines_updated = coEnginesUpdated;
+    syncState.measured_passes = measuredPasses;
+    syncState.estimated_passes = estimatedPasses;
 
     return {
       ok: true,
@@ -135,6 +151,8 @@ export async function syncSatelliteAndCoEngines(pool, { fetchImpl = fetch, cloud
       farms_synced: farmsSynced,
       new_passes_ingested: newPassesIngested,
       co_engines_updated: coEnginesUpdated,
+      measured_passes: measuredPasses,
+      estimated_passes: estimatedPasses,
       synced_at: syncState.last_run_at,
     };
   } catch (err) {

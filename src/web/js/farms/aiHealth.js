@@ -36,7 +36,12 @@ export function createAiHealthPanel(hub) {
     prevCropsEl.textContent = prev ? `Previous: ${prev}` : 'Previous: Baseline satellite zone';
     ndvi14dEl.textContent = `NDVI ${ai.projected_ndvi_14d}`;
     if (ai.spectral_indices) {
-      spectralEl.textContent = `NDVI ${ai.spectral_indices.ndvi} · NDRE ${ai.spectral_indices.ndre} · NDWI ${ai.spectral_indices.ndwi}`;
+      const sourceLabel = ai.spectral_source === 'stac-band-derived'
+        ? 'measured from Sentinel-2 bands'
+        : ai.spectral_source === 'stac-band-partial'
+          ? 'partly measured'
+          : 'estimated';
+      spectralEl.textContent = `NDVI ${ai.spectral_indices.ndvi} · NDRE ${ai.spectral_indices.ndre} · NDWI ${ai.spectral_indices.ndwi} (${sourceLabel})`;
     }
     const yd =
       ai.yield_detection ||

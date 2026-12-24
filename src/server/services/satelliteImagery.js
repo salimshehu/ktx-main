@@ -97,6 +97,17 @@ export function normalizeStacFeature(feature) {
     .filter(Boolean)
     .join('');
 
+  const bandMeta = (asset) => {
+    const meta = asset?.['raster:bands']?.[0] || {};
+    return {
+      href: asset?.href || null,
+      scale: meta.scale ?? 0.0001,
+      offset: meta.offset ?? 0,
+      nodata: meta.nodata ?? 0,
+      spatial_resolution: meta.spatial_resolution ?? null,
+    };
+  };
+
   return {
     id: feature.id || 'unknown-scene',
     datetime: props.datetime || null,
@@ -108,13 +119,15 @@ export function normalizeStacFeature(feature) {
     sun_elevation: props['view:sun_elevation'] != null ? Number(Number(props['view:sun_elevation']).toFixed(1)) : null,
     thumbnail_url: assets.thumbnail?.href || null,
     visual_url: assets.visual?.href || null,
+    epsg: props['proj:epsg'] ?? null,
+    bbox: Array.isArray(feature.bbox) ? feature.bbox : null,
     bands: {
-      red_b04: assets.red?.href || null,
-      green_b03: assets.green?.href || null,
-      blue_b02: assets.blue?.href || null,
-      nir_b08: assets.nir?.href || null,
-      rededge_b05: assets.rededge1?.href || null,
-      swir_b11: assets.swir16?.href || null,
+      red_b04: bandMeta(assets.red),
+      green_b03: bandMeta(assets.green),
+      blue_b02: bandMeta(assets.blue),
+      nir_b08: bandMeta(assets.nir),
+      rededge_b05: bandMeta(assets.rededge1),
+      swir_b11: bandMeta(assets.swir16),
     },
   };
 }

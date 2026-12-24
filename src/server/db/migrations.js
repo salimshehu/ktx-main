@@ -14,5 +14,6 @@ export const MIGRATION_SQL = `
     ADD COLUMN IF NOT EXISTS preferred_language TEXT NOT NULL DEFAULT 'en';
   ALTER TABLE satellite_imagery_history
     ADD COLUMN IF NOT EXISTS scene_id TEXT NOT NULL DEFAULT '',
-    ADD COLUMN IF NOT EXISTS cloud_url TEXT NOT NULL DEFAULT '';
+    ADD COLUMN IF NOT EXISTS cloud_url TEXT NOT NULL DEFAULT '',
+    ADD COLUMN IF NOT EXISTS index_source TEXT NOT NULL DEFAULT 'estimated';
 `;

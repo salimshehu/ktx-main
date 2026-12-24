@@ -56,8 +56,36 @@ test('normalizeStacFeature extracts scene metadata, thumbnail, and spectral band
   assert.equal(scene.mgrs_tile, '32PMV');
   assert.equal(scene.resolution_m, 10);
   assert.equal(scene.thumbnail_url, 'https://example.com/thumb.jpg');
-  assert.equal(scene.bands.red_b04, 'https://example.com/B04.tif');
-  assert.equal(scene.bands.nir_b08, 'https://example.com/B08.tif');
+  assert.equal(scene.bands.red_b04.href, 'https://example.com/B04.tif');
+  assert.equal(scene.bands.nir_b08.href, 'https://example.com/B08.tif');
+  assert.equal(scene.bands.rededge_b05.href, 'https://example.com/B05.tif');
+  // Band metadata carries the reflectance scaling used to turn DN into reflectance.
+  assert.equal(scene.bands.red_b04.scale, 0.0001);
+  assert.equal(scene.bands.red_b04.nodata, 0);
+});
+
+test('normalizeStacFeature reads the reflectance scale and offset from STAC raster metadata', () => {
+  const scene = normalizeStacFeature({
+    id: 'S2B_32PMU_20261222_0_L2A',
+    properties: { datetime: '2026-12-22T10:00:00Z', 'proj:epsg': 32632 },
+    bbox: [8.07, 11.67, 8.99, 12.66],
+    assets: {
+      red: {
+        href: 'https://example.com/B04.tif',
+        'raster:bands': [{ nodata: 0, data_type: 'uint16', spatial_resolution: 10, scale: 0.0001, offset: -0.1 }],
+      },
+      nir: {
+        href: 'https://example.com/B08.tif',
+        'raster:bands': [{ nodata: 0, data_type: 'uint16', spatial_resolution: 10, scale: 0.0001, offset: -0.1 }],
+      },
+    },
+  });
+
+  assert.equal(scene.epsg, 32632);
+  assert.deepEqual(scene.bbox, [8.07, 11.67, 8.99, 12.66]);
+  assert.equal(scene.bands.red_b04.offset, -0.1);
+  assert.equal(scene.bands.red_b04.spatial_resolution, 10);
+  assert.equal(scene.bands.nir_b08.scale, 0.0001);
 });
 
 test('fetchSentinel2Scenes returns normalized scenes on success and safe fallback on error', async () => {

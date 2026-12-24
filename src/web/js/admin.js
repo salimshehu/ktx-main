@@ -88,7 +88,7 @@ function applyAdminPrivilegesToUI() {
 
   const superPanel = document.getElementById('super-admin-panel');
   if (superPanel) {
-    superPanel.style.display = 'none';
+    superPanel.style.display = isSuperAdmin() ? 'block' : 'none';
   }
 
   const overviewTab = document.getElementById('partition-tab-overview');
@@ -105,7 +105,12 @@ function applyAdminPrivilegesToUI() {
 
   const usersPanel = document.getElementById('overview-users-panel');
   if (usersPanel) {
-    usersPanel.style.display = 'none';
+    usersPanel.style.display = hasPriv('view_overview') ? 'block' : 'none';
+  }
+
+  const statusGrid = document.querySelector('#admin-overview-view .status-grid');
+  if (statusGrid) {
+    statusGrid.style.display = hasPriv('view_overview') ? 'grid' : 'none';
   }
 
   const telForm = document.getElementById('sec-telemetry-form');
@@ -114,12 +119,16 @@ function applyAdminPrivilegesToUI() {
   }
 
   let firstAllowedSector = null;
+  let allowedSectorCount = 0;
   for (const [slug, priv] of Object.entries(SECTOR_PRIV_MAP)) {
     if (slug === 'mining') continue;
     const card = document.querySelector(`[data-sector-card="${slug}"]`);
     const btn = card?.querySelector('[data-enter-sector]');
     const allowed = hasPriv(priv);
-    if (allowed && !firstAllowedSector) firstAllowedSector = slug;
+    if (allowed) {
+      allowedSectorCount += 1;
+      if (!firstAllowedSector) firstAllowedSector = slug;
+    }
     if (card) card.style.opacity = allowed ? '1' : '0.45';
     if (btn) {
       btn.disabled = !allowed;
@@ -128,6 +137,16 @@ function applyAdminPrivilegesToUI() {
     document.querySelectorAll(`#sec-quick-switch [data-enter-sector="${slug}"], #admin-partition-bar [data-enter-sector="${slug}"]`).forEach((qBtn) => {
       qBtn.style.display = allowed ? 'inline-flex' : 'none';
     });
+  }
+
+  const partitionBar = document.getElementById('admin-partition-bar');
+  if (partitionBar) {
+    partitionBar.style.display = isSuperAdmin() || allowedSectorCount > 0 ? 'flex' : 'none';
+  }
+
+  const quickSwitch = document.getElementById('sec-quick-switch');
+  if (quickSwitch) {
+    quickSwitch.style.display = allowedSectorCount > 0 ? 'flex' : 'none';
   }
 
   if (!isSuperAdmin() && firstAllowedSector && !activeSectorSlug) {

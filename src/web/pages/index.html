@@ -79,6 +79,7 @@
   <main id="top">
     <!-- Hero: TX & Description on Left, 4 Sector Advertising Image Tiles on Right -->
     <section class="hero" aria-labelledby="hero-heading">
+      <canvas id="hero-telemetry-canvas" class="hero-telemetry-canvas" aria-hidden="true"></canvas>
       <div class="container hero-grid">
         <div class="hero-content">
           <span class="eyebrow">Built for Industry. Proven in the Field.</span>
@@ -93,7 +94,7 @@
 
         <div class="sector-slideshow" id="sector-slideshow" aria-label="TX Sectors Slideshow">
           <div class="slideshow-track">
-            <a href="/farms" class="sector-slide is-active" data-slide="0" id="card-link-farms">
+            <a href="/farms" class="sector-slide is-active" data-slide="0" id="card-link-farms" data-open-sector="farms-workspace">
               <img src="/assets/farms.jpg" alt="farmS precision agriculture drone over terraced fields" loading="eager" />
               <div class="sector-image-tile__caption">
                 <span>Harvest More. Waste Less.</span>
@@ -101,7 +102,7 @@
               </div>
             </a>
 
-            <a href="/tlog" class="sector-slide" data-slide="1" id="card-link-tlog">
+            <a href="/tlog" class="sector-slide" data-slide="1" id="card-link-tlog" data-open-sector="tlog-workspace">
               <img src="/assets/tlog.jpg" alt="Tlog smart logistics and mobility fleet network" loading="eager" />
               <div class="sector-image-tile__caption">
                 <span>Smart Dispatch. Zero Delay.</span>
@@ -109,7 +110,7 @@
               </div>
             </a>
 
-            <a href="/biotx" class="sector-slide" data-slide="2" id="card-link-biotx">
+            <a href="/biotx" class="sector-slide" data-slide="2" id="card-link-biotx" data-open-sector="biotx-workspace">
               <img src="/assets/biotx.jpg" alt="Biotx clean-room biotechnology laboratory and bioreactors" loading="eager" />
               <div class="sector-image-tile__caption">
                 <span>Breakthrough Life Science.</span>
@@ -117,7 +118,7 @@
               </div>
             </a>
 
-            <a href="/techx" class="sector-slide" data-slide="3" id="card-link-techx">
+            <a href="/techx" class="sector-slide" data-slide="3" id="card-link-techx" data-open-sector="techx-workspace">
               <img src="/assets/techx.jpg" alt="techx edge AI computing hardware in engineering studio" loading="eager" />
               <div class="sector-image-tile__caption">
                 <span>Instant Intelligence Anywhere.</span>
@@ -151,32 +152,32 @@
         </div>
 
         <div class="sector-showcase-grid">
-          <a href="/farms" class="sector-showcase-card" id="showcase-farms">
+          <a href="/farms" class="sector-showcase-card" id="showcase-farms" data-open-sector="farms-workspace">
             <span class="sector-showcase-card__eyebrow">Precision Agriculture</span>
             <h3>farmS</h3>
             <p>Walk-around GPS mapping, AI satellite &amp; weather health predictions, yield detection, and offline field navigation.</p>
-            <span class="sector-showcase-card__cta">Register &amp; View Services &rarr;</span>
+            <span class="sector-showcase-card__cta">Open farmS Workspace &rarr;</span>
           </a>
 
-          <a href="/tlog" class="sector-showcase-card" id="showcase-tlog">
+          <a href="/tlog" class="sector-showcase-card" id="showcase-tlog" data-open-sector="tlog-workspace">
             <span class="sector-showcase-card__eyebrow">Logistics &amp; Tlog</span>
             <h3>Tlog</h3>
             <p>Tlog passenger &amp; cargo dispatch, live GPS fleet routing, dynamic NGN fare estimation, and last-mile delivery.</p>
-            <span class="sector-showcase-card__cta">Launch Tlog &amp; Register &rarr;</span>
+            <span class="sector-showcase-card__cta">Open Tlog Workspace &rarr;</span>
           </a>
 
-          <a href="/biotx" class="sector-showcase-card" id="showcase-biotx">
+          <a href="/biotx" class="sector-showcase-card" id="showcase-biotx" data-open-sector="biotx-workspace">
             <span class="sector-showcase-card__eyebrow">Biotechnology</span>
             <h3>Biotx</h3>
             <p>High-throughput microbial fermentation, rhizosphere bio-inoculants, and clean-room bioreactor research.</p>
-            <span class="sector-showcase-card__cta">Explore Our Research &rarr;</span>
+            <span class="sector-showcase-card__cta">Open Biotx Workspace &rarr;</span>
           </a>
 
-          <a href="/techx" class="sector-showcase-card" id="showcase-techx">
+          <a href="/techx" class="sector-showcase-card" id="showcase-techx" data-open-sector="techx-workspace">
             <span class="sector-showcase-card__eyebrow">AI &amp; Edge Compute</span>
             <h3>techx</h3>
             <p>Sub-10ms edge vision models, sovereign field inference nodes, and industrial automation engineering.</p>
-            <span class="sector-showcase-card__cta">Explore Our Works &rarr;</span>
+            <span class="sector-showcase-card__cta">Open techx Workspace &rarr;</span>
           </a>
         </div>
       </div>
@@ -588,6 +589,59 @@
         </div>
 
         <div class="cases-grid" id="reviews-grid"></div>
+      </div>
+    </section>
+
+    <!-- Partnership & Contact -->
+    <section class="section section--sage" id="partnership" aria-labelledby="partnership-heading">
+      <div class="container">
+        <div class="section-header" style="margin-bottom: 1.75rem;">
+          <div class="section-header__text">
+            <span class="eyebrow">Partnerships &amp; Field Pilots</span>
+            <h2 class="section-title" id="partnership-heading">Talk To The Field Engineering Team</h2>
+            <p style="color: var(--ink-secondary); max-width: 62ch; margin-top: 0.6rem; line-height: 1.6;">
+              Deploy farmS, Tlog, techx, or Biotx on your estate, fleet, cooperative, or lab.
+              Every enquiry is routed to the owning division and answered by a specialist.
+            </p>
+          </div>
+        </div>
+
+        <form id="partnership-form" class="partnership-form" novalidate>
+          <div class="form-field">
+            <label for="partner-name">Full Name</label>
+            <input id="partner-name" name="name" type="text" autocomplete="name" required />
+          </div>
+
+          <div class="form-field">
+            <label for="partner-email">Work Email</label>
+            <input id="partner-email" name="email" type="email" autocomplete="email" required />
+          </div>
+
+          <div class="form-field">
+            <label for="partner-organization">Organization</label>
+            <input id="partner-organization" name="organization" type="text" autocomplete="organization" required />
+          </div>
+
+          <div class="form-field">
+            <label for="partner-division">Division</label>
+            <select id="partner-division" name="division" required>
+              <option value="farmS">farmS — Precision Agriculture</option>
+              <option value="Tlog">Tlog — Logistics &amp; Mobility</option>
+              <option value="techx">techx — AI &amp; Edge Compute</option>
+              <option value="Biotx">Biotx — Biotechnology</option>
+            </select>
+          </div>
+
+          <div class="form-field partnership-form__wide">
+            <label for="partner-message">How can we help?</label>
+            <textarea id="partner-message" name="message" rows="4" required></textarea>
+          </div>
+
+          <div class="partnership-form__wide">
+            <button type="submit" class="btn btn--primary">Send Enquiry &rarr;</button>
+            <span class="form-feedback" id="form-feedback" role="status" aria-live="polite"></span>
+          </div>
+        </form>
       </div>
     </section>
 

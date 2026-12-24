@@ -4,6 +4,8 @@ import { initSectorToggles } from './site/sectorPanel.js';
 import { initSectorPreviews } from './site/previews.js';
 import { initReviews } from './site/reviews.js';
 import { initMobileAppDownload } from './site/mobileApp.js';
+import { initContactForm } from './site/contact.js';
+import { initHeroTelemetryCanvas } from './site/heroCanvas.js';
 import { initHausaLocalization } from './i18n/hausa.js';
 import { initUserRegistration } from './forms/registration.js';
 import { initFarmerHub } from './farms/hub.js';
@@ -27,5 +29,7 @@ document.addEventListener('DOMContentLoaded', () => {
   initSectorPreviews();
   initReviews();
   initMobileAppDownload();
+  initContactForm();
+  initHeroTelemetryCanvas();
   initTlogTRideConsole();
 });

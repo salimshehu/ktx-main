@@ -2,7 +2,7 @@ export function initSectorToggles() {
   const panel = document.getElementById('active-sector-panel');
   const closeBtn = document.getElementById('close-sector-panel-btn');
   const workspaces = document.querySelectorAll('.sector-workspace');
-  const cards = document.querySelectorAll('.sector-slide');
+  const triggers = document.querySelectorAll('.sector-slide, .sector-showcase-card');
   if (!panel) return;
 
   function openSector(targetId) {
@@ -10,7 +10,7 @@ export function initSectorToggles() {
     workspaces.forEach((ws) => {
       ws.hidden = ws.id !== targetId;
     });
-    cards.forEach((c) => {
+    triggers.forEach((c) => {
       c.setAttribute('aria-expanded', String(c.dataset.openSector === targetId));
     });
     panel.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
@@ -21,7 +21,7 @@ export function initSectorToggles() {
     workspaces.forEach((ws) => {
       ws.hidden = true;
     });
-    cards.forEach((c) => c.setAttribute('aria-expanded', 'false'));
+    triggers.forEach((c) => c.setAttribute('aria-expanded', 'false'));
   }
 
   document.querySelectorAll('[data-open-sector]').forEach((trigger) => {

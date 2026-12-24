@@ -1,0 +1,15 @@
+node_modules/
+.env
+.env.local
+.env.production
+*.log
+data/
+
+# tooling / agent artifacts
+.commandcode/
+.artifacts/
+*.tsbuildinfo
+
+# OS noise
+.DS_Store
+Thumbs.db

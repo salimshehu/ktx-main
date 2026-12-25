@@ -61,10 +61,22 @@ export function initUserRegistration(sectorApi) {
     const location = form.location.value.trim();
     const id_type = form.id_type.value;
     const id_number = form.id_number.value.trim();
+    const password = form.password.value;
+    const passwordConfirm = form.password_confirm.value;
     const selected_services = Array.from(form.querySelectorAll('input[name="selected_services"]:checked')).map((el) => el.value);
 
     if (!full_name || !phone_number || !location || !id_number || !selected_services.length) {
       feedback.textContent = 'Please complete your details, ID number, and select at least one service.';
+      feedback.classList.add('is-visible');
+      return;
+    }
+    if (password.length < 8) {
+      feedback.textContent = 'Please choose a password of at least 8 characters.';
+      feedback.classList.add('is-visible');
+      return;
+    }
+    if (password !== passwordConfirm) {
+      feedback.textContent = 'The two passwords do not match.';
       feedback.classList.add('is-visible');
       return;
     }
@@ -79,6 +91,7 @@ export function initUserRegistration(sectorApi) {
           location,
           id_type,
           id_number,
+          password,
           selected_services,
           preferred_language: getCurrentLanguage(),
         },
@@ -103,6 +116,10 @@ export function initUserRegistration(sectorApi) {
         }
         return;
       }
+      const failure = await res.json().catch(() => ({}));
+      feedback.textContent = failure.error || 'Unable to register right now. Please try again.';
+      feedback.classList.add('is-visible');
+      return;
     } catch {
       // ignore
     }

@@ -37,13 +37,19 @@ export async function initFarmerHub() {
     },
   };
 
+  const feedback = document.getElementById('farm-reg-feedback');
+  const signinHint = document.getElementById('farm-signin-hint');
+
+  hub.setSignedIn = (signedIn) => {
+    hub.signedIn = signedIn;
+    if (signinHint) signinHint.hidden = signedIn;
+  };
+
   hub.walk = createWalkMapper(hub);
   hub.satellite = createSatellitePanel(hub);
   hub.navigator = createObservationNavigator(hub);
   hub.aiHealth = createAiHealthPanel(hub);
   hub.insights = createFarmInsights(hub);
-
-  const feedback = document.getElementById('farm-reg-feedback');
 
   hub.satellite.initMap();
   updateOfflineBadge();
@@ -95,6 +101,11 @@ export async function initFarmerHub() {
 
     try {
       const res = await apiFetch('/farms', { method: 'POST', body: payload });
+      if (res.status === 401) {
+        feedback.textContent = 'Please sign in or create an account before registering a farm.';
+        feedback.classList.add('is-visible');
+        return;
+      }
       if (res.ok) {
         const saved = await res.json();
         feedback.textContent = `Registered "${farm_name}" (${area_hectares} ha) to farmS! ${id_type} (${id_number}) queued for verification.`;

@@ -10,7 +10,15 @@ export function createFarmInsights(hub) {
   async function loadRegisteredFarms(selectId) {
     try {
       const res = await apiFetch('/farms');
+      if (res.status === 401) {
+        hub.setSignedIn(false);
+        hub.cachedFarms = [];
+        writeCache({ farms: [] });
+        farmSelect.innerHTML = '<option value="">Sign in to view your farms</option>';
+        return;
+      }
       if (res.ok) {
+        hub.setSignedIn(true);
         hub.cachedFarms = (await res.json()).farms || [];
         writeCache({ farms: hub.cachedFarms });
       }

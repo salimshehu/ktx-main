@@ -126,23 +126,29 @@ export function createSatellitePanel(hub) {
   }
 
   btnSyncSentinel?.addEventListener('click', async () => {
+    const farmId = hub.activeFarm?.id;
+    if (!farmId) {
+      if (satMapMetaEl) satMapMetaEl.textContent = 'Select a farm before syncing a Sentinel-2 pass.';
+      return;
+    }
     const origText = btnSyncSentinel.textContent;
     btnSyncSentinel.disabled = true;
     btnSyncSentinel.textContent = 'Syncing Cloud + Co-Engines...';
     try {
-      const syncRes = await apiFetch('/farms/satellite-sync', { method: 'POST' });
+      const syncRes = await apiFetch(`/farms/${farmId}/satellite-sync`, { method: 'POST' });
       if (syncRes.ok) {
         const syncData = await syncRes.json();
         if (satMapMetaEl) {
-          const measured = syncData.measured_passes ?? 0;
-          const estimated = syncData.estimated_passes ?? 0;
+          const source = syncData.index_source === 'stac-band-derived'
+            ? 'measured from Sentinel-2 bands'
+            : syncData.index_source === 'stac-band-partial'
+              ? 'partly measured'
+              : 'estimated';
           satMapMetaEl.textContent =
-            `Cloud-streamed (0 local image storage) · ${syncData.new_passes_ingested} new pass(es) · ` +
-            `${syncData.co_engines_updated} co-engine(s) updated · indices ${measured} measured / ${estimated} estimated`;
+            `Scene ${syncData.scene_id || '—'} · indices ${source}` +
+            (syncData.new_pass_ingested ? ' · new pass ingested' : ' · latest pass already stored');
         }
-        if (hub.activeFarm?.id) {
-          await hub.insights.loadFarmInsights(hub.activeFarm.id);
-        }
+        await hub.insights.loadFarmInsights(farmId);
       }
     } catch {
       // fallback to scene preview refresh

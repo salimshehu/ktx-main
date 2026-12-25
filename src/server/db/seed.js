@@ -2,6 +2,9 @@ import { pool } from './pool.js';
 import { hashPassword, ALL_ADMIN_PRIVILEGES } from './crypto.js';
 import { ADMIN_USERNAME, ADMIN_PASSWORD } from '../config.js';
 
+export const DEMO_FARMER_PHONE = '+234 803 451 9021';
+export const DEMO_FARMER_PASSWORD = process.env.DEMO_FARMER_PASSWORD || 'tx_demo_farmer';
+
 const SEED_DIVISIONS = [
   {
     slug: 'agriculture',
@@ -105,9 +108,17 @@ async function seedTlogDispatches() {
   );
 }
 
-async function seedFarms() {
+async function seedFarms(ownerUserId) {
   const { rows } = await pool.query('SELECT COUNT(*)::int AS count FROM farms');
-  if (rows[0].count !== 0) return;
+  if (rows[0].count !== 0) {
+    if (ownerUserId) {
+      await pool.query(
+        'UPDATE farms SET owner_user_id = $1 WHERE owner_user_id IS NULL AND farmer_name = $2',
+        [ownerUserId, 'Ibrahim Musa']
+      );
+    }
+    return;
+  }
   const sampleCoords = [
     { lat: 11.9812, lng: 8.5201 },
     { lat: 11.9845, lng: 8.5204 },
@@ -115,8 +126,8 @@ async function seedFarms() {
     { lat: 11.981, lng: 8.5238 },
   ];
   await pool.query(
-    `INSERT INTO farms (farmer_name, contact, phone_number, location, id_type, id_number, id_verification_status, farm_name, crop_type, plan_tier, coordinates, area_hectares)
-     VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11::jsonb, $12)`,
+    `INSERT INTO farms (farmer_name, contact, phone_number, location, id_type, id_number, id_verification_status, farm_name, crop_type, plan_tier, coordinates, area_hectares, owner_user_id)
+     VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11::jsonb, $12, $13)`,
     [
       'Ibrahim Musa',
       '+234 803 451 9021',
@@ -130,6 +141,7 @@ async function seedFarms() {
       'pro',
       JSON.stringify(sampleCoords),
       14.8,
+      ownerUserId || null,
     ]
   );
 }
@@ -153,6 +165,27 @@ async function seedHistoricalRecords() {
       h
     );
   }
+}
+
+async function seedDemoFarmer() {
+  const { rows } = await pool.query('SELECT id FROM users WHERE phone_number = $1 LIMIT 1', [DEMO_FARMER_PHONE]);
+  if (rows.length) return rows[0].id;
+
+  const { rows: created } = await pool.query(
+    `INSERT INTO users (full_name, phone_number, email, location, id_type, id_number, id_verification_status, selected_services, hausa_dialect, preferred_language, password_hash)
+     VALUES ($1, $2, $3, $4, 'NIN', $5, 'verified', $6::jsonb, 'Kananci', 'ha', $7)
+     RETURNING id`,
+    [
+      'Ibrahim Musa',
+      DEMO_FARMER_PHONE,
+      'ibrahim.musa@tx.demo',
+      'Kano, Dawakin Tofa',
+      '48291038471',
+      JSON.stringify(['farmS', 'Tlog']),
+      hashPassword(DEMO_FARMER_PASSWORD),
+    ]
+  );
+  return created[0].id;
 }
 
 async function seedObservations() {
@@ -304,7 +337,8 @@ async function seedSuperAdmin() {
 
 export async function runSeeds() {
   await seedTlogDispatches();
-  await seedFarms();
+  const ownerUserId = await seedDemoFarmer();
+  await seedFarms(ownerUserId);
   await seedHistoricalRecords();
   await seedObservations();
   await seedSatelliteHistory();

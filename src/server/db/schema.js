@@ -22,7 +22,8 @@ export const SCHEMA_SQL = `
     id_number TEXT NOT NULL,
     id_verification_status TEXT NOT NULL DEFAULT 'pending',
     selected_services JSONB NOT NULL,
-    created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+    created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    password_hash TEXT NOT NULL DEFAULT ''
   );
 
   CREATE TABLE IF NOT EXISTS farms (
@@ -39,7 +40,8 @@ export const SCHEMA_SQL = `
     plan_tier TEXT NOT NULL DEFAULT 'free',
     coordinates JSONB NOT NULL,
     area_hectares NUMERIC(10, 2) NOT NULL,
-    created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+    created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    owner_user_id INTEGER REFERENCES users(id) ON DELETE SET NULL
   );
 
   CREATE TABLE IF NOT EXISTS deployments (
@@ -172,5 +174,13 @@ export const SCHEMA_SQL = `
     vehicle_plate TEXT NOT NULL DEFAULT 'TRD-402-KN',
     status TEXT NOT NULL DEFAULT 'dispatched',
     created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+  );
+
+  CREATE TABLE IF NOT EXISTS user_sessions (
+    id SERIAL PRIMARY KEY,
+    user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    token_hash TEXT NOT NULL UNIQUE,
+    created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    expires_at TIMESTAMPTZ NOT NULL
   );
 `;

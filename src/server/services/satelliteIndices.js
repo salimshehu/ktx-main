@@ -1,4 +1,4 @@
-import { latLngToUtm, utmZoneForLongitude } from '../../shared/utm.js';
+import { latLngToUtm, utmToLatLng, utmZoneForLongitude } from '../../shared/utm.js';
 
 /**
  * Sentinel-2 L2A surface reflectance over a farm boundary.
@@ -65,6 +65,56 @@ async function openBand(href, signal) {
 }
 
 /**
+ * Read a pixel window from one band in its native grid.
+ * Returns raw digital numbers plus the window's pixel dimensions.
+ */
+async function readBandWindow(band, { x0, y0, x1, y1, signal }) {
+  if (!band?.href) return null;
+
+  const image = await openBand(band.href, signal);
+  const width = image.getWidth();
+  const height = image.getHeight();
+
+  const cx0 = Math.max(0, Math.min(width, x0));
+  const cy0 = Math.max(0, Math.min(height, y0));
+  const cx1 = Math.max(0, Math.min(width, x1));
+  const cy1 = Math.max(0, Math.min(height, y1));
+  if (cx1 - cx0 < 1 || cy1 - cy0 < 1) return null;
+
+  const rasters = await image.readRasters({ window: [cx0, cy0, cx1, cy1], interleave: true, signal });
+  const values = Array.isArray(rasters) ? rasters[0] : rasters;
+  if (!values || !values.length) return null;
+
+  return {
+    values,
+    width: cx1 - cx0,
+    height: cy1 - cy0,
+    scale: Number(band.scale ?? 0.0001),
+    offset: Number(band.offset ?? 0),
+    nodata: Number(band.nodata ?? 0),
+  };
+}
+
+/**
+ * The pixel window in a band's own grid that covers a square of ground
+ * centred on a UTM point.
+ */
+function bandPixelWindow(image, { easting, northing, windowMeters }) {
+  const [originX, originY] = image.getOrigin();
+  const [resX, resY] = image.getResolution();
+  const absResX = Math.abs(resX) || 1;
+  const absResY = Math.abs(resY) || 1;
+  const half = windowMeters / 2;
+
+  const xMin = Math.floor((easting - half - originX) / absResX);
+  const xMax = Math.ceil((easting + half - originX) / absResX);
+  const yMin = Math.floor((originY - (northing + half)) / absResY);
+  const yMax = Math.ceil((originY - (northing - half)) / absResY);
+
+  return { x0: xMin, y0: yMin, x1: xMax, y1: yMax };
+}
+
+/**
  * Mean surface reflectance of one band over a square window around a UTM point.
  * Returns null when the window falls outside the raster.
  */
@@ -72,33 +122,12 @@ async function sampleBandReflectance(band, { easting, northing, windowMeters, si
   if (!band?.href) return null;
 
   const image = await openBand(band.href, signal);
-  const [originX, originY] = image.getOrigin();
-  const [resX, resY] = image.getResolution();
-  const width = image.getWidth();
-  const height = image.getHeight();
+  const win = bandPixelWindow(image, { easting, northing, windowMeters });
 
-  const half = windowMeters / 2;
-  const absResY = Math.abs(resY) || 1;
-  const absResX = Math.abs(resX) || 1;
+  const window = await readBandWindow(band, { ...win, signal });
+  if (!window) return null;
 
-  const xMin = Math.floor((easting - half - originX) / absResX);
-  const xMax = Math.ceil((easting + half - originX) / absResX);
-  const yMin = Math.floor((originY - (northing + half)) / absResY);
-  const yMax = Math.ceil((originY - (northing - half)) / absResY);
-
-  const cx0 = Math.max(0, Math.min(width, xMin));
-  const cy0 = Math.max(0, Math.min(height, yMin));
-  const cx1 = Math.max(0, Math.min(width, xMax));
-  const cy1 = Math.max(0, Math.min(height, yMax));
-  if (cx1 - cx0 < 1 || cy1 - cy0 < 1) return null;
-
-  const rasters = await image.readRasters({ window: [cx0, cy0, cx1, cy1], interleave: true, signal });
-  const values = Array.isArray(rasters) ? rasters[0] : rasters;
-  if (!values || !values.length) return null;
-
-  const scale = Number(band.scale ?? 0.0001);
-  const offset = Number(band.offset ?? 0);
-  const nodata = Number(band.nodata ?? 0);
+  const { values, scale, offset, nodata } = window;
 
   let sum = 0;
   let count = 0;
@@ -192,6 +221,134 @@ export function estimateIndicesFromCloudScene(scene, baselineNdvi = 0.72) {
   const ndwi = Number(Math.max(-0.2, Math.min(0.6, ndvi * 0.45 - 0.08)).toFixed(2));
   const health_label = ndvi >= 0.72 ? 'Healthy' : ndvi >= 0.55 ? 'Moderate' : 'Stressed';
   return { ndvi, ndre, ndwi, health_label };
+}
+
+/**
+ * Per-pixel index grid over a farm, computed in the cloud from the band
+ * rasters. The browser and the analysis engine only ever receive these
+ * values - never imagery.
+ *
+ * Red, nir and green are 10 m; rededge is 20 m and is resampled onto the
+ * 10 m grid so every pixel carries a complete set of indices.
+ */
+export async function sampleSceneIndexGrid(
+  scene,
+  { lat, lng, windowMeters = DEFAULT_WINDOW_METERS, deadlineMs = DEFAULT_SAMPLE_DEADLINE_MS } = {}
+) {
+  if (!scene?.bands) throw new Error('Scene has no band metadata');
+
+  const zone = utmZoneForLongitude(lng);
+  const { easting, northing } = latLngToUtm(lat, lng, zone);
+  const bands = scene.bands;
+
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), deadlineMs);
+
+  const load = async (band) => {
+    if (!band?.href) return null;
+    try {
+      const image = await openBand(band.href, controller.signal);
+      const win = bandPixelWindow(image, { easting, northing, windowMeters });
+      const window = await readBandWindow(band, { ...win, signal: controller.signal });
+      if (!window) return null;
+      const [resX, resY] = image.getResolution();
+      return { ...window, resX: Math.abs(resX), resY: Math.abs(resY) };
+    } catch {
+      return null;
+    }
+  };
+
+  const [red, nir, green, rededge] = await Promise.all([
+    load(bands.red_b04),
+    load(bands.nir_b08),
+    load(bands.green_b03),
+    load(bands.rededge_b05),
+  ]);
+  clearTimeout(timer);
+
+  if (!red || !nir || !green) {
+    throw new Error('Required bands (red, nir, green) could not be sampled for this scene');
+  }
+
+  // The target grid is the finest resolution available.
+  const targetRes = Math.min(red.resX, nir.resX, green.resX, rededge?.resX ?? Infinity);
+  const cols = red.width;
+  const rows = red.height;
+
+  const reflectance = (window) => {
+    const out = new Float32Array(window.width * window.height);
+    for (let i = 0; i < out.length; i++) {
+      const raw = window.values[i];
+      out[i] = raw === window.nodata ? Number.NaN : raw * window.scale + window.offset;
+    }
+    return out;
+  };
+
+  const redR = reflectance(red);
+  const nirR = reflectance(nir);
+  const greenR = reflectance(green);
+
+  // Rededge is coarser, so it is resampled onto the target grid.
+  let rededgeR = null;
+  if (rededge && rededge.width > 0) {
+    const raw = reflectance(rededge);
+    const factorX = rededge.width / cols;
+    const factorY = rededge.height / rows;
+    rededgeR = new Float32Array(cols * rows);
+    for (let r = 0; r < rows; r++) {
+      const srcRow = Math.min(rededge.height - 1, Math.floor(r * factorY));
+      for (let c = 0; c < cols; c++) {
+        const srcCol = Math.min(rededge.width - 1, Math.floor(c * factorX));
+        rededgeR[r * cols + c] = raw[srcRow * rededge.width + srcCol];
+      }
+    }
+  }
+
+  const ndvi = new Array(cols * rows);
+  const ndre = new Array(cols * rows);
+  const ndwi = new Array(cols * rows);
+
+  for (let i = 0; i < cols * rows; i++) {
+    const r = redR[i];
+    const n = nirR[i];
+    const g = greenR[i];
+    const e = rededgeR ? rededgeR[i] : Number.NaN;
+
+    if (!Number.isFinite(r) || !Number.isFinite(n) || !Number.isFinite(g)) {
+      ndvi[i] = null;
+      ndre[i] = null;
+      ndwi[i] = null;
+      continue;
+    }
+    const ratio = (a, b) => (Math.abs(a + b) < 1e-9 ? 0 : (a - b) / (a + b));
+    ndvi[i] = round2(clamp(ratio(n, r), -1, 1));
+    ndwi[i] = round2(clamp(ratio(g, n), -1, 1));
+    ndre[i] = Number.isFinite(e) ? round2(clamp(ratio(n, e), -1, 1)) : null;
+  }
+
+  const half = windowMeters / 2;
+  const northWest = utmToLatLng(easting - half, northing + half, zone, true);
+  const southEast = utmToLatLng(easting + half, northing - half, zone, true);
+
+  return {
+    width: cols,
+    height: rows,
+    resolution_m: targetRes,
+    window_meters: windowMeters,
+    bounds: {
+      min_lat: northWest.lat,
+      max_lat: southEast.lat,
+      min_lng: northWest.lng,
+      max_lng: southEast.lng,
+    },
+    ndvi,
+    ndre,
+    ndwi,
+    scene_id: scene.id,
+    captured_at: scene.date || null,
+    cloud_cover_pct: scene.cloud_cover ?? null,
+    source: 'stac-band-derived',
+  };
 }
 
 /**

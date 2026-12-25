@@ -1,5 +1,6 @@
 import { pool } from '../db/index.js';
 import { calculateTRideQuote, assignTRideDriver } from '../services/tlogEngine.js';
+import { resolveUserSession } from '../http/session.js';
 
 export async function handleTlogRoutes(ctx) {
   const { req, res, url, secHeaders, readJsonBody, sendJson } = ctx;
@@ -75,6 +76,26 @@ export async function handleTlogRoutes(ctx) {
     const dispatchId = Number(url.pathname.split('/')[4]);
     const body = await readJsonBody(req);
     const nextStatus = ['dispatched', 'en_route', 'completed'].includes(body.status) ? body.status : 'completed';
+
+    // A dispatch can only be advanced by the account that booked it.
+    const user = await resolveUserSession(req);
+    if (!user) {
+      sendJson(res, 401, { error: 'Sign in to update this dispatch.' }, secHeaders);
+      return true;
+    }
+    const { rows: dispatchRows } = await pool.query(
+      'SELECT id, rider_name FROM tlog_dispatches WHERE id = $1',
+      [dispatchId]
+    );
+    if (!dispatchRows.length) {
+      sendJson(res, 404, { error: 'Tlog dispatch not found.' }, secHeaders);
+      return true;
+    }
+    if (dispatchRows[0].rider_name !== user.full_name) {
+      sendJson(res, 403, { error: 'This dispatch belongs to another account.' }, secHeaders);
+      return true;
+    }
+
     const { rows } = await pool.query(
       'UPDATE tlog_dispatches SET status = $1 WHERE id = $2 RETURNING *',
       [nextStatus, dispatchId]

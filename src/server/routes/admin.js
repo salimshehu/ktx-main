@@ -2,15 +2,15 @@ import { pool, ALL_ADMIN_PRIVILEGES, hashPassword, verifyPassword, maskIdNumber 
 import { recordAuditLog } from '../db/audit.js';
 import { recommendCropForFarm } from '../services/cropAdvisor.js';
 import { predictHealthForFarm } from '../services/farmHealthAI.js';
+import { syncSatelliteAndCoEngines } from '../services/satelliteSync.js';
 import {
-  parseCookies,
-  verifySessionToken,
   signSessionToken,
   checkCsrfOrigin,
   checkRateLimit,
   getClientIp,
   isHttpsRequest,
 } from '../http/security.js';
+import { resolveAdminSession } from '../http/session.js';
 import { resolveStatic, sendStaticFile } from '../http/static.js';
 import { ADMIN_DOMAIN, PORT, PUBLIC_DOMAIN } from '../config.js';
 
@@ -340,6 +340,20 @@ async function handleAdminApi(ctx) {
     return true;
   }
 
+  if (req.method === 'POST' && url.pathname === '/api/admin/satellite-sync') {
+    if (!hasPrivilege('view_farms')) {
+      sendJson(res, 403, { error: 'Privilege view_farms required.' }, secHeaders);
+      return true;
+    }
+    const result = await syncSatelliteAndCoEngines(pool);
+    await recordAuditLog(adminAccount.username, 'satellite_sync', 'satellite_imagery_history', 'all', {
+      farms_synced: result.farms_synced,
+      measured_passes: result.measured_passes,
+    }, req);
+    sendJson(res, 200, result, secHeaders);
+    return true;
+  }
+
   if (req.method === 'GET' && url.pathname === '/api/admin/health') {
     const { rows } = await pool.query('SELECT current_database() AS db, version() AS pg_version');
     sendJson(
@@ -664,16 +678,7 @@ export async function handleAdminRoutes(ctx) {
 
   if (await handleAdminAuth(ctx)) return true;
 
-  const cookies = parseCookies(req.headers.cookie || '');
-  const session = verifySessionToken(cookies.tx_admin_session);
-  let adminAccount = null;
-  if (session) {
-    const { rows: acctRows } = await pool.query(
-      'SELECT id, username, full_name, role, assigned_function, privileges, is_active FROM admin_accounts WHERE username = $1 AND is_active = true',
-      [session.user]
-    );
-    adminAccount = acctRows[0] || null;
-  }
+  const adminAccount = await resolveAdminSession(req);
 
   ctx.adminAccount = adminAccount;
   ctx.hasPrivilege = (priv) => {

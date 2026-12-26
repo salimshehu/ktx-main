@@ -10,6 +10,15 @@ data/
 .artifacts/
 *.tsbuildinfo
 
+# Python
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.ruff_cache/
+*.egg-info/
+.venv/
+venv/
+
 # OS noise
 .DS_Store
 Thumbs.db

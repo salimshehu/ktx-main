@@ -32,6 +32,14 @@ export const DATABASE_URL =
   process.env.DATABASE_URL || 'postgresql://tx_user:tx_pass@localhost:5432/tx_limited';
 
 /**
+ * Base URL of the farmS geospatial service. The Node service proxies
+ * /api/v1/* here, so the browser sees a single origin and a single session.
+ */
+export const FARM_API_URL = (
+  process.env.FARM_API_URL || 'http://127.0.0.1:8081'
+).replace(/\/+$/, '');
+
+/**
  * Honour X-Forwarded-Host / X-Forwarded-For only when a trusted reverse proxy
  * is in front of the app. Without this the header decides which entire
  * surface (public vs admin) is exposed.

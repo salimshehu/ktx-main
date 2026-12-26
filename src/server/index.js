@@ -9,6 +9,7 @@ import {
 } from './http/security.js';
 import { sendJson } from './http/respond.js';
 import { readJsonBody } from './http/body.js';
+import { proxyToFarmApi } from './http/proxy.js';
 import { startSatelliteSyncScheduler, DEFAULT_SYNC_INTERVAL_MS } from './services/satelliteSync.js';
 import { handleAdminRoutes } from './routes/admin.js';
 import { handlePublicStatic } from './routes/public.js';
@@ -66,6 +67,10 @@ const server = http.createServer(async (req, res) => {
     }
 
     if (await handlePublicStatic(ctx)) return;
+    if (url.pathname.startsWith('/api/v1/')) {
+      await proxyToFarmApi(ctx);
+      return;
+    }
     if (await handleAuthRoutes(ctx)) return;
     if (await handleFarmsRoutes(ctx)) return;
     if (await handleTlogRoutes(ctx)) return;

@@ -1,4 +1,5 @@
 import { pool, encryptSensitiveField } from '../db/index.js';
+import { hasPostGIS, coordinatesToWkt } from '../db/capabilities.js';
 import { recommendCropForPolygon, recommendCropForFarm } from '../services/cropAdvisor.js';
 import {
   predictHealthForPolygon,
@@ -211,12 +212,26 @@ export async function handleFarmsRoutes(ctx) {
     const preferredLanguage = body.preferred_language || 'en';
     const encryptedId = encryptSensitiveField(idNumber);
 
-    const { rows } = await pool.query(
-      `INSERT INTO farms (farmer_name, contact, phone_number, location, id_type, id_number, id_verification_status, farm_name, crop_type, plan_tier, coordinates, area_hectares, hausa_dialect, preferred_language, owner_user_id)
-       VALUES ($1, $2, $3, $4, $5, $6, 'pending', $7, $8, $9, $10::jsonb, $11, $12, $13, $14)
-       RETURNING id, farm_name, crop_type, plan_tier, location, id_type, id_verification_status, hausa_dialect, preferred_language, coordinates, area_hectares`,
-      [farmerName, phoneNumber, phoneNumber, location, idType, encryptedId, farmName, cropType, planTier, JSON.stringify(coordinates), areaHectares, langInfo.dialect || '', preferredLanguage, user.id]
-    );
+    // The boundary is stored twice: as the legacy JSONB ring the frontend
+    // reads, and as the canonical PostGIS geometry the geospatial service
+    // indexes. The area is measured here from the geometry, so a value
+    // supplied by the client is never stored.
+    const wkt = coordinatesToWkt(coordinates);
+    const { rows } = hasPostGIS()
+      ? await pool.query(
+          `INSERT INTO farms (farmer_name, contact, phone_number, location, id_type, id_number, id_verification_status, farm_name, crop_type, plan_tier, coordinates, area_hectares, hausa_dialect, preferred_language, owner_user_id, boundary)
+           VALUES ($1, $2, $3, $4, $5, $6, 'pending', $7, $8, $9, $10::jsonb,
+                   round((ST_Area(ST_GeomFromText($11, 4326)::geography) / 10000.0)::numeric, 2),
+                   $12, $13, $14, ST_GeomFromText($11, 4326))
+           RETURNING id, farm_name, crop_type, plan_tier, location, id_type, id_verification_status, hausa_dialect, preferred_language, coordinates, area_hectares`,
+          [farmerName, phoneNumber, phoneNumber, location, idType, encryptedId, farmName, cropType, planTier, JSON.stringify(coordinates), wkt, langInfo.dialect || '', preferredLanguage, user.id]
+        )
+      : await pool.query(
+          `INSERT INTO farms (farmer_name, contact, phone_number, location, id_type, id_number, id_verification_status, farm_name, crop_type, plan_tier, coordinates, area_hectares, hausa_dialect, preferred_language, owner_user_id)
+           VALUES ($1, $2, $3, $4, $5, $6, 'pending', $7, $8, $9, $10::jsonb, $11, $12, $13, $14)
+           RETURNING id, farm_name, crop_type, plan_tier, location, id_type, id_verification_status, hausa_dialect, preferred_language, coordinates, area_hectares`,
+          [farmerName, phoneNumber, phoneNumber, location, idType, encryptedId, farmName, cropType, planTier, JSON.stringify(coordinates), areaHectares, langInfo.dialect || '', preferredLanguage, user.id]
+        );
     runUnifiedAIEngineForFarm(pool, rows[0].id).catch(() => {});
     sendJson(res, 201, { farm: rows[0], language_detection: langInfo, status: 'registered' }, secHeaders);
     return true;

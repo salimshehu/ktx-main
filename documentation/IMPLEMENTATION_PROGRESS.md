@@ -15,7 +15,7 @@ tests executed and their results, outstanding issues, and the next phase.
 | Phase | Scope | State |
 |---|---|---|
 | 0 | Repository audit and documentation | **Complete** |
-| 1 | Core foundation (FastAPI, PostGIS, SQLAlchemy, Alembic, CRS, geometry, auth) | Next |
+| 1 | Core foundation (FastAPI, PostGIS, SQLAlchemy, Alembic, CRS, geometry, auth) | **Complete** |
 | 2 | Planetary Computer integration | Next |
 | 3 | Multi-resolution output and object storage | Planned |
 | 4 | Automated ingestion (Celery + Redis) | Planned |
@@ -129,3 +129,165 @@ initialise Alembic against the existing schema with additive-only migrations,
 and build `core/` (config, database, logging, security) and `geography/`
 (crs, geometry, models, schemas, service) with the `/api/v1/farms` endpoints,
 shared-session authentication and the Node proxy for `/api/v1/*`.
+
+---
+
+## Phase 1 — Core foundation
+
+**Completed:** 2026-12-26
+
+### 1. What was inspected
+
+- The live Planetary Computer catalogue, the `sentinel-2-l2a` and
+  `landsat-c2-l2` collection documents, a real Sentinel-2 item over Kano, and
+  the SAS signing endpoint (Phase 0).
+- The local PostgreSQL: version 16.15, PostGIS 3.6.2 **available but not
+  installed**, 14 tables.
+- The existing Node service's session and ownership model, to make sure the
+  Python service resolves identity the same way.
+
+### 2. What changed
+
+**A new Python service** at `backend/`, owning the geospatial domain while the
+Node service keeps farm management, the admin console and dispatch.
+
+```
+backend/
+├─ app/
+│  ├─ main.py                  FastAPI app, routers, domain error handler
+│  ├─ core/                    config, database, logging, security, errors
+│  ├─ identity/                User, UserSession, AdminAccount, Organisation
+│  ├─ geography/               crs, geometry, models, schemas, service
+│  └─ api/v1/                  health, farms
+├─ alembic/versions/0001_geospatial_foundation.py
+├─ tests/                      conftest, test_geometry, test_crs, test_api_farms
+├─ pyproject.toml  requirements.txt  Dockerfile  .dockerignore
+```
+
+**One identity across both services.** The Python service resolves the *same*
+`tx_user_session` cookie by reading the *same* `user_sessions` table, so
+ownership means the same thing on either side and there is no second token
+exchange. The Node service proxies `/api/v1/*` to it, so the browser still
+sees one origin and one cookie.
+
+**The migration is additive and reversible.** It adds `farms.boundary` (a
+PostGIS geometry with a GiST index) alongside the legacy JSONB column, backfills
+the geometry from the legacy ring — closing the ring explicitly, because the
+legacy data does not repeat its first point — and records the area the client
+originally claimed in `farm_boundary_versions.legacy_area_hectares` so
+`alembic downgrade base` restores the original values exactly. It also adds the
+boundary-history and crop-cycle tables.
+
+**Geometry is now measured on the server.** The area is computed from the
+WGS84 ellipsoid and never accepted from the client. The Node service's farm
+insert writes the same geometry and measures the same area, so the two
+representations cannot drift.
+
+**Deployment.** `docker-compose.yml` and `docker-compose.prod.yml` now use
+`postgis/postgis:16-3.5` and run the geospatial service alongside the Node
+service, applying the Alembic migrations before starting Uvicorn. A root
+`.dockerignore` keeps the host `node_modules` and any local `.env` out of the
+image.
+
+### 3. Why
+
+The specification requires PostGIS geometry, boundary history, server-side area
+and ownership checks on every farm-scoped route, and a Python geospatial
+service beside the working Node service. Splitting the services this way lands
+the geospatial stack where it belongs without rewriting working features.
+
+### 4. Files created
+
+```
+backend/app/{__init__,main}.py
+backend/app/core/{__init__,config,database,logging,security,errors}.py
+backend/app/identity/{__init__,models}.py
+backend/app/geography/{__init__,crs,geometry,models,schemas,service}.py
+backend/app/api/{__init__}.py  backend/app/api/v1/{__init__,health,farms}.py
+backend/alembic/{env.py,script.py.mako}
+backend/alembic/versions/0001_geospatial_foundation.py
+backend/tests/{conftest,test_geometry,test_crs,test_api_farms}.py
+backend/{pyproject.toml,requirements.txt,Dockerfile,.dockerignore,alembic.ini}
+documentation/deployment/DEVELOPMENT_SETUP.md
+.dockerignore
+```
+
+### 5. Files modified
+
+```
+src/server/config.js                     FARM_API_URL
+src/server/http/body.js                  readRawBody
+src/server/http/proxy.js                 NEW: /api/v1 proxy to the geospatial service
+src/server/index.js                      route /api/v1/* to the proxy
+src/server/routes/farms.js               write the PostGIS geometry and a measured area
+src/server/db/capabilities.js            NEW: PostGIS detection, coordinates -> WKT
+docker-compose.yml                       PostGIS image + geospatial service
+docker-compose.prod.yml                  PostGIS image + geospatial service
+```
+
+### 6. Database changes
+
+- `CREATE EXTENSION postgis` (installed by a database owner; the application
+  role is not a superuser).
+- `farms.boundary geometry(Polygon, 4326)` + GiST index; `farms.owner_user_id`
+  index.
+- `farm_boundary_versions` — immutable boundary history with the measured area,
+  the method, the UTM zone, the source and the legacy area.
+- `crop_cycles` — planting and harvest dates.
+- `organisations` — tenant grouping.
+- `farms.area_hectares` recomputed from the geometry.
+
+**The audit's area finding is confirmed by the migration.** The client-supplied
+areas were badly wrong: farm 1 was 14.80 ha against a measured 14.99 ha, but
+farm 2 was **10.87 ha against 43.31 ha** and farm 3 was **9.20 ha against
+36.65 ha** — off by a factor of four, because the frontend derived the area
+from canvas pixels with a fixed `2.2 x 2.2` metres-per-pixel constant.
+
+### 7–8. Tests executed and results
+
+- `node --test test/**/*.test.js` → **57 passed, 0 failed**.
+- `python -m pytest -q` (backend) → **37 passed, 0 failed**.
+- `alembic upgrade head` → applied; `alembic downgrade base` → applied, and
+  the farms' areas were confirmed restored to their original 14.80 / 10.87 /
+  9.20 values; `alembic upgrade head` re-applied.
+- End-to-end through the Node proxy: an unauthenticated `/api/v1/farms` → 401;
+  a session issued by the Node service authorises the geospatial API through
+  the proxy; `POST /api/v1/farms` → 201 with a server-measured area of 19.27 ha,
+  UTM zone 32 and one recorded boundary version.
+
+The Python suite found four real defects during development, all fixed:
+`Transformer.transform` is not a geometry transformer; a GeoJSON `Feature` was
+not dispatched; the fingerprint was not canonical across winding order; and
+the perimeter was being measured in degrees rather than metres.
+
+### 9. Outstanding issues
+
+- Pixel-level storage is still on the farm-level means; the `pixel_datasets`
+  and `farm_statistics` tables arrive in Phase 2.
+- The Node service still computes a legacy area for farms it inserts on a
+  database without PostGIS. On a PostGIS database it writes the geometry and
+  the measured area.
+- The `admin.js` console is still a classic script rather than a module.
+- PostGIS must be installed by a database owner; the migration says so
+  explicitly rather than failing with a raw permission error.
+
+### 10. Notes for this machine
+
+- The `conda` libmamba solver crashes on this host when invoked through
+  `cmd /c`. Invoking `conda.exe` directly works, and installing the wheels
+  with `pip` inside the environment is faster and more reliable.
+- `NODE_ENV=production` is set in the shell, so the Node service treats the
+  session secret and admin password as production values and refuses to start
+  with the known defaults. The local `.env` sets real values.
+- The local PostgreSQL does not offer SSL, so `DATABASE_SSL=false` is required.
+
+### 11. Next phase
+
+**Phase 2 — Planetary Computer integration.** The provider adapter
+(`satellite/base.py`, `satellite/planetary_computer.py`, `stac_catalogue.py`,
+`acquisition_search.py`, `asset_access.py`, `band_registry.py`, `indices.py`,
+`quality.py`, `extraction.py`), the pixel and statistics tables behind a
+storage adapter, and the `/api/v1/satellite` endpoints — verified against a
+real Sentinel-2 acquisition over a Kano farm, with the values checked against
+an independent Rasterio calculation and the bytes transferred checked to prove
+no full-scene download.

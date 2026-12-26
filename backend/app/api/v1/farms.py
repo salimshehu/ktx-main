@@ -12,6 +12,8 @@ from typing import Annotated
 from fastapi import APIRouter, Depends, Query, status
 from sqlalchemy.orm import Session
 
+from sqlalchemy import select
+
 from app.core.database import get_db
 from app.core.errors import NotFoundError
 from app.core.security import current_user, owned_farm
@@ -27,6 +29,7 @@ from app.geography.schemas import (
     FarmUpdate,
 )
 from app.identity.models import User
+from app.observations.models import PixelDataset
 
 router = APIRouter(prefix="/farms", tags=["farms"])
 
@@ -129,6 +132,53 @@ def list_boundaries(farm_id: int, db: DbSession, user: CurrentUser) -> list[dict
         }
         for v in service.list_boundaries(db, farm)
     ]
+
+
+@router.get("/{farm_id}/pixels")
+def farm_pixels(
+    farm_id: int,
+    db: DbSession,
+    user: CurrentUser,
+    limit: int = Query(default=50, ge=1, le=200),
+    offset: int = Query(default=0, ge=0),
+) -> dict:
+    """List pixel datasets recorded for a farm, most recent first."""
+    farm = service.get_farm(db, farm_id, user)
+    from sqlalchemy import func
+
+    rows = db.execute(
+        select(PixelDataset)
+        .where(PixelDataset.farm_id == farm.id)
+        .order_by(PixelDataset.observation_datetime.desc(), PixelDataset.id)
+        .limit(limit)
+        .offset(offset)
+    ).scalars().all()
+
+    total = db.execute(
+        select(func.count()).select_from(PixelDataset).where(PixelDataset.farm_id == farm.id)
+    ).scalar_one()
+
+    return {
+        "farm_id": farm.id,
+        "total": total,
+        "limit": limit,
+        "offset": offset,
+        "datasets": [
+            {
+                "id": str(r.id),
+                "index_name": r.index_name,
+                "acquisition_id": r.acquisition_id,
+                "collection": r.collection,
+                "observation_datetime": r.observation_datetime.isoformat(),
+                "native_resolution_m": r.native_resolution_m,
+                "grid": f"{r.width}x{r.height}",
+                "valid_pixel_count": r.valid_pixel_count,
+                "invalid_pixel_count": r.invalid_pixel_count,
+                "cloud_pct": r.cloud_pct,
+            }
+            for r in rows
+        ],
+    }
 
 
 @router.post(

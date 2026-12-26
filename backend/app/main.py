@@ -19,6 +19,8 @@ from fastapi.responses import JSONResponse
 
 from app.api.v1 import farms as farms_router
 from app.api.v1 import health as health_router
+from app.api.v1 import pixels as pixels_router
+from app.api.v1 import satellite as satellite_router
 from app.core.config import get_settings
 from app.core.errors import FarmSError
 from app.core.logging import configure_logging, get_logger
@@ -69,6 +71,8 @@ app.add_middleware(
 
 app.include_router(health_router.router, prefix="/api/v1")
 app.include_router(farms_router.router, prefix="/api/v1")
+app.include_router(satellite_router.router, prefix="/api/v1")
+app.include_router(pixels_router.router, prefix="/api/v1")
 
 
 @app.exception_handler(FarmSError)

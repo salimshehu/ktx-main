@@ -79,6 +79,15 @@ def to_utm(lon: float, lat: float) -> tuple[float, float, int]:
     return easting, northing, epsg
 
 
+def transform_points(
+    lngs, lats, source_crs: str, target_crs: str
+) -> tuple[list[float], list[float]]:
+    """Transform arrays of coordinates between CRSs."""
+    transformer = _transformer(source_crs, target_crs)
+    xs, ys = transformer.transform(lngs, lats)
+    return list(xs), list(ys)
+
+
 def transform_geometry(geometry: BaseGeometry, source_crs: str, target_crs: str) -> BaseGeometry:
     """Transform a geometry between CRSs, preserving the geometry type."""
     transformer = _transformer(source_crs, target_crs)

@@ -35,13 +35,19 @@ _boundary_counter = itertools.count()
 
 
 def _unique_square() -> list[list[float]]:
-    """A square field, distinct from every other one produced here."""
+    """A square field, distinct from every other one produced here.
+
+    Offsets are chosen from a random seed per test session, so two fields
+    created by different test modules in the same suite never collide on
+    the duplicate-boundary fingerprint either.
+    """
     offset = next(_boundary_counter) * 0.01
+    seed = secrets.randbelow(10000) / 100
     return [
-        [8.5200 + offset, 11.9800 + offset],
-        [8.5240 + offset, 11.9800 + offset],
-        [8.5240 + offset, 11.9840 + offset],
-        [8.5200 + offset, 11.9840 + offset],
+        [seed + offset, 11.9800 + offset],
+        [seed + offset + 0.004, 11.9800 + offset],
+        [seed + offset + 0.004, 11.9840 + offset],
+        [seed + offset, 11.9840 + offset],
     ]
 
 
@@ -198,7 +204,10 @@ def test_registering_a_farm_measures_it_on_the_server(client, farmer):
 
     # The area is the server's measurement, not anything the client supplied.
     assert 18.5 < body["area_hectares"] < 20.0
-    assert body["utm_zone"] == 32
+    from app.geography import crs as crs_policy
+
+    first_vertex = body["boundary"]["coordinates"][0][0]
+    assert body["utm_zone"] == crs_policy.utm_zone_for_longitude(first_vertex[0])
     assert body["boundary"]["type"] == "Polygon"
     assert len(body["boundary_versions"]) == 1
     assert body["boundary_versions"][0]["version"] == 1

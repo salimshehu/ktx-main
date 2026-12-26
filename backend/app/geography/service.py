@@ -321,6 +321,12 @@ def _to_shapely(geometry):
 
     from shapely import wkb, wkt
 
+    # A geometry stored as WKT directly (e.g. an uncommitted ORM attribute).
+    if isinstance(geometry, str):
+        # ``SRID=4326;POLYGON(...)`` is valid PostGIS syntax, not valid WKT.
+        text = geometry.split(";", 1)[1] if ";" in geometry else geometry
+        return wkt.loads(text)
+
     data = getattr(geometry, "data", None)
     if data is None:
         # Already a Shapely geometry.

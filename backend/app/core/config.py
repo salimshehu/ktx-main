@@ -79,6 +79,10 @@ class Settings(BaseSettings):
     satellite_window_meters: int = 640
     satellite_deadline_seconds: int = 120
 
+    #: Upper bound for any single STAC catalogue round-trip. Without this,
+    #: a stalled provider response would hang a worker indefinitely.
+    stac_timeout_seconds: int = 45
+
     @field_validator("database_url")
     @classmethod
     def _apply_driver(cls, value: str) -> str:

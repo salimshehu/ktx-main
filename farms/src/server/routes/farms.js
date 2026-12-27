@@ -1,6 +1,6 @@
 import { pool, encryptSensitiveField } from '../db/index.js';
 import { hasPostGIS, coordinatesToWkt } from '../db/capabilities.js';
-import { recommendCropForPolygon, recommendCropForFarm } from '../services/cropAdvisor.js';
+import { recommendCropForPolygon, recommendCropForFarm, getPolygonCentroid } from '../services/cropAdvisor.js';
 import {
   predictHealthForPolygon,
   predictHealthForFarm,
@@ -9,7 +9,7 @@ import {
 } from '../services/farmHealthAI.js';
 import { getSatelliteBasemapCatalog, fetchSentinel2Scenes } from '../services/satelliteImagery.js';
 import { syncFarmSatellite, getSatelliteSyncStatus } from '../services/satelliteSync.js';
-import { runUnifiedAIEngineForFarm } from '../services/aiEngine.js';
+import { runUnifiedAIEngineForFarm, fetchLiveWeatherForCentroid } from '../services/aiEngine.js';
 import { detectNigerianLanguage } from '../../shared/hausaLocalization.js';
 import { checkRateLimit, getClientIp } from '../http/security.js';
 import { resolveOwnedFarm, resolveUserSession } from '../http/session.js';
@@ -39,6 +39,31 @@ async function requireOwnedFarm(ctx, farmId) {
 
 export async function handleFarmsRoutes(ctx) {
   const { req, res, url, secHeaders, readJsonBody, sendJson } = ctx;
+
+  if (req.method === 'GET' && url.pathname === '/api/weather') {
+    const rl = checkRateLimit(`pub-weather:${getClientIp(req)}`, 60, 60 * 1000);
+    if (!rl.allowed) {
+      sendJson(res, 429, { error: 'Too many weather requests.' }, { ...secHeaders, 'Retry-After': String(rl.retryAfterSec) });
+      return true;
+    }
+    const lat = Number(url.searchParams.get('lat') ?? 11.98);
+    const lng = Number(url.searchParams.get('lng') ?? 8.52);
+    if (!Number.isFinite(lat) || !Number.isFinite(lng) || lat < -90 || lat > 90 || lng < -180 || lng > 180) {
+      sendJson(res, 400, { error: 'Valid numeric lat (-90..90) and lng (-180..180) are required.' }, secHeaders);
+      return true;
+    }
+    const weather = await fetchLiveWeatherForCentroid(lat, lng);
+    sendJson(
+      res,
+      200,
+      {
+        centroid: { lat: Number(lat.toFixed(4)), lng: Number(lng.toFixed(4)) },
+        weather,
+      },
+      secHeaders
+    );
+    return true;
+  }
 
   if (req.method === 'GET' && url.pathname === '/api/farms/historical-records') {
     const { rows } = await pool.query('SELECT * FROM field_historical_records ORDER BY id ASC');
@@ -316,27 +341,53 @@ export async function handleFarmsRoutes(ctx) {
     return true;
   }
 
+  if (req.method === 'GET' && /^\/api\/farms\/\d+\/weather$/.test(url.pathname)) {
+    const farmId = Number(url.pathname.split('/')[3]);
+    const resolved = await requireOwnedFarm(ctx, farmId);
+    if (!resolved) return true;
+    const centroid = getPolygonCentroid(resolved.farm.coordinates || []);
+    const weather = await fetchLiveWeatherForCentroid(centroid.lat, centroid.lng);
+    sendJson(
+      res,
+      200,
+      {
+        farm_id: resolved.farm.id,
+        farm_name: resolved.farm.farm_name,
+        centroid: { lat: Number(centroid.lat.toFixed(4)), lng: Number(centroid.lng.toFixed(4)) },
+        weather,
+      },
+      secHeaders
+    );
+    return true;
+  }
+
   if (req.method === 'GET' && /^\/api\/farms\/\d+\/ai-health$/.test(url.pathname)) {
     const farmId = Number(url.pathname.split('/')[3]);
-    if (!(await requireOwnedFarm(ctx, farmId))) return true;
-    const prediction = await predictHealthForFarm(pool, farmId);
+    const resolved = await requireOwnedFarm(ctx, farmId);
+    if (!resolved) return true;
+    const centroid = getPolygonCentroid(resolved.farm.coordinates || []);
+    const weather = await fetchLiveWeatherForCentroid(centroid.lat, centroid.lng);
+    const prediction = await predictHealthForFarm(pool, farmId, weather);
     if (!prediction) {
       sendJson(res, 404, { error: 'Farm not found.' }, secHeaders);
       return true;
     }
-    sendJson(res, 200, prediction, secHeaders);
+    sendJson(res, 200, { ...prediction, weather }, secHeaders);
     return true;
   }
 
   if (req.method === 'GET' && /^\/api\/farms\/\d+\/ai-recommendations$/.test(url.pathname)) {
     const farmId = Number(url.pathname.split('/')[3]);
-    if (!(await requireOwnedFarm(ctx, farmId))) return true;
-    const rec = await recommendFromAIForFarm(pool, farmId);
+    const resolved = await requireOwnedFarm(ctx, farmId);
+    if (!resolved) return true;
+    const centroid = getPolygonCentroid(resolved.farm.coordinates || []);
+    const weather = await fetchLiveWeatherForCentroid(centroid.lat, centroid.lng);
+    const rec = await recommendFromAIForFarm(pool, farmId, weather);
     if (!rec) {
       sendJson(res, 404, { error: 'Farm not found.' }, secHeaders);
       return true;
     }
-    sendJson(res, 200, rec, secHeaders);
+    sendJson(res, 200, { ...rec, weather }, secHeaders);
     return true;
   }
 

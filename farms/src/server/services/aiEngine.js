@@ -47,17 +47,156 @@ export function updateAIConfig(patch = {}) {
   return getAIConfig();
 }
 
+const WMO_CODE_LABELS = {
+  0: 'Clear sky',
+  1: 'Mainly clear',
+  2: 'Partly cloudy',
+  3: 'Overcast',
+  45: 'Fog',
+  48: 'Depositing rime fog',
+  51: 'Light drizzle',
+  53: 'Moderate drizzle',
+  55: 'Dense drizzle',
+  56: 'Freezing drizzle',
+  57: 'Heavy freezing drizzle',
+  61: 'Slight rain',
+  63: 'Moderate rain',
+  65: 'Heavy rain',
+  66: 'Freezing rain',
+  67: 'Heavy freezing rain',
+  71: 'Slight snow',
+  73: 'Moderate snow',
+  75: 'Heavy snow',
+  77: 'Snow grains',
+  80: 'Light rain showers',
+  81: 'Moderate rain showers',
+  82: 'Violent rain showers',
+  85: 'Light snow showers',
+  86: 'Heavy snow showers',
+  95: 'Thunderstorm',
+  96: 'Thunderstorm with hail',
+  99: 'Severe thunderstorm',
+};
+
+export function describeWmoCode(code) {
+  const num = Number(code);
+  if (!Number.isFinite(num)) return null;
+  return WMO_CODE_LABELS[num] || (num >= 80 ? 'Showers' : num >= 50 ? 'Light precipitation' : 'Partly cloudy');
+}
+
+export function buildWeatherAlerts({
+  temperature_c,
+  rain_probability_pct,
+  wind_speed_kmh,
+  soil_moisture_pct,
+  daily_forecast = [],
+} = {}) {
+  const alerts = [];
+  if (Number.isFinite(Number(temperature_c)) && Number(temperature_c) >= 36) {
+    alerts.push({
+      level: 'warning',
+      title: 'Heat Stress Advisory',
+      message: `Temperature is ${Math.round(Number(temperature_c))}°C. Irrigate early morning or dusk to limit transpiration loss.`,
+    });
+  }
+  if (Number.isFinite(Number(wind_speed_kmh)) && Number(wind_speed_kmh) >= 30) {
+    alerts.push({
+      level: 'warning',
+      title: 'High Wind — Hold Spraying',
+      message: `Wind is ${Math.round(Number(wind_speed_kmh))} km/h. Delay foliar spraying to prevent chemical drift.`,
+    });
+  }
+  if (Number.isFinite(Number(soil_moisture_pct)) && Number(soil_moisture_pct) <= 20) {
+    alerts.push({
+      level: 'warning',
+      title: 'Low Soil Moisture',
+      message: `Topsoil moisture is ${Math.round(Number(soil_moisture_pct))}%. Schedule irrigation for water-sensitive crops.`,
+    });
+  }
+  const wetDay = (Array.isArray(daily_forecast) ? daily_forecast.slice(0, 3) : []).find(
+    (d) => Number(d?.rain_probability_pct) >= 60 || Number(d?.precipitation_mm) >= 15
+  );
+  if (wetDay) {
+    alerts.push({
+      level: 'alert',
+      title: `Rain Window (${wetDay.date})`,
+      message: `${wetDay.condition || 'Rain expected'} — ${Math.round(Number(wetDay.rain_probability_pct) || 0)}% chance, ${Number(wetDay.precipitation_mm || 0).toFixed(1)} mm. Hold irrigation and time fertilizer carefully.`,
+    });
+  } else if (Number.isFinite(Number(rain_probability_pct)) && Number(rain_probability_pct) >= 60) {
+    alerts.push({
+      level: 'alert',
+      title: 'Rain Window Ahead',
+      message: `${Math.round(Number(rain_probability_pct))}% rain probability right now. Hold spraying and postpone irrigation.`,
+    });
+  }
+  return alerts;
+}
+
+function buildFallbackDailyForecast(seed, baseTemp, baseRainProb) {
+  const days = [];
+  const today = new Date();
+  for (let i = 0; i < 7; i += 1) {
+    const d = new Date(today);
+    d.setUTCDate(today.getUTCDate() + i);
+    const wave = Math.sin(i * 1.15 + seed * 6.28);
+    const rainProb = Math.max(5, Math.min(90, Math.round(baseRainProb + wave * 18)));
+    const precipMm = rainProb >= 50 ? Number(((rainProb - 35) * 0.25).toFixed(1)) : 0;
+    const code = rainProb >= 70 ? 63 : rainProb >= 50 ? 80 : rainProb >= 30 ? 2 : 0;
+    const tempMax = Math.round(baseTemp + 3 + wave * 2);
+    const tempMin = Math.round(baseTemp - 7 + wave * 1.5);
+    days.push({
+      date: d.toISOString().slice(0, 10),
+      weather_code: code,
+      condition: describeWmoCode(code),
+      temp_max_c: tempMax,
+      temp_min_c: Math.min(tempMax - 3, tempMin),
+      precipitation_mm: precipMm,
+      rain_probability_pct: rainProb,
+      wind_speed_kmh: Math.round(10 + Math.abs(wave) * 12),
+    });
+  }
+  return days;
+}
+
 export function fallbackWeatherForCentroid(lat, lng) {
   const seed = Math.abs(Math.sin(Number(lat) * 12.9898 + Number(lng) * 78.233));
   const rainProb = Math.round(15 + (1 - seed) * 65);
+  const temp = Math.round(24 + seed * 9);
+  const soilPct = Math.round(32 + seed * 24);
+  const windKmh = Math.round(8 + (1 - seed) * 14);
+  const code = rainProb >= 70 ? 63 : rainProb > 50 ? 80 : rainProb >= 30 ? 2 : 0;
+  const dailyForecast = buildFallbackDailyForecast(seed, temp, rainProb);
   return {
     source: 'deterministic-fallback',
-    temperature_c: Math.round(24 + seed * 9),
+    temperature_c: temp,
+    feels_like_c: temp + 1,
     humidity_pct: Math.round(48 + (1 - seed) * 30),
     rain_probability_pct: rainProb,
-    soil_moisture_pct: Math.round(32 + seed * 24),
+    precipitation_mm: rainProb > 55 ? Number(((rainProb - 50) * 0.2).toFixed(1)) : 0,
+    wind_speed_kmh: windKmh,
+    cloud_cover_pct: Math.round(15 + (1 - seed) * 60),
+    weather_code: code,
+    condition: describeWmoCode(code),
+    soil_moisture_pct: soilPct,
+    observed_at: new Date().toISOString(),
+    timezone: 'UTC',
     forecast: rainProb > 50 ? 'Scattered afternoon showers expected' : 'Clear daylight · optimal spray window',
+    daily_forecast: dailyForecast,
+    alerts: buildWeatherAlerts({
+      temperature_c: temp,
+      rain_probability_pct: rainProb,
+      wind_speed_kmh: windKmh,
+      soil_moisture_pct: soilPct,
+      daily_forecast: dailyForecast,
+    }),
   };
+}
+
+function findCurrentHourIndex(hourlyTimes, currentTime) {
+  if (!Array.isArray(hourlyTimes) || !hourlyTimes.length || !currentTime) return 0;
+  const hourPrefix = String(currentTime).slice(0, 13);
+  const idx = hourlyTimes.findIndex((t) => String(t).slice(0, 13) === hourPrefix);
+  return idx >= 0 ? idx : 0;
 }
 
 export async function fetchLiveWeatherForCentroid(lat, lng, { fetchImpl = fetch } = {}) {
@@ -67,32 +206,103 @@ export async function fetchLiveWeatherForCentroid(lat, lng, { fetchImpl = fetch 
     return fallbackWeatherForCentroid(11.98, 8.52);
   }
 
-  const url = `${OPEN_METEO_URL}?latitude=${numLat.toFixed(4)}&longitude=${numLng.toFixed(4)}&current=temperature_2m,relative_humidity_2m&hourly=precipitation_probability,soil_moisture_0_to_1cm&forecast_days=1`;
+  const params = new URLSearchParams({
+    latitude: numLat.toFixed(4),
+    longitude: numLng.toFixed(4),
+    current: 'temperature_2m,relative_humidity_2m,apparent_temperature,precipitation,weather_code,wind_speed_10m,cloud_cover',
+    hourly: 'precipitation_probability,soil_moisture_0_to_1cm',
+    daily: 'weather_code,temperature_2m_max,temperature_2m_min,precipitation_sum,precipitation_probability_max,wind_speed_10m_max',
+    timezone: 'auto',
+    forecast_days: '7',
+  });
+  const url = `${OPEN_METEO_URL}?${params.toString()}`;
   const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), 4000);
+  const timer = setTimeout(() => controller.abort(), 5000);
   try {
     const res = await fetchImpl(url, { signal: controller.signal });
     if (!res.ok) throw new Error(`Open-Meteo HTTP ${res.status}`);
     const data = await res.json();
-    const temp = data.current?.temperature_2m;
-    const hum = data.current?.relative_humidity_2m;
-    const rainProb = data.hourly?.precipitation_probability?.[0];
-    const soilRaw = data.hourly?.soil_moisture_0_to_1cm?.[0];
+    const cur = data.current || {};
+    const temp = cur.temperature_2m;
+    const hum = cur.relative_humidity_2m;
 
     if (!Number.isFinite(Number(temp))) {
       throw new Error('Incomplete Open-Meteo payload');
     }
 
+    const hourIdx = findCurrentHourIndex(data.hourly?.time, cur.time);
+    const rainProb = data.hourly?.precipitation_probability?.[hourIdx] ?? data.hourly?.precipitation_probability?.[0];
+    const soilRaw = data.hourly?.soil_moisture_0_to_1cm?.[hourIdx] ?? data.hourly?.soil_moisture_0_to_1cm?.[0];
     const rainPct = Number.isFinite(Number(rainProb)) ? Math.round(Number(rainProb)) : 25;
-    const soilPct = Number.isFinite(Number(soilRaw)) ? Math.round(Number(soilRaw) * 100) : 42;
+    const soilPct = Number.isFinite(Number(soilRaw))
+      ? Math.max(10, Math.min(90, Math.round(Number(soilRaw) * 100)))
+      : 42;
+    const weatherCode = Number.isFinite(Number(cur.weather_code)) ? Number(cur.weather_code) : null;
+    const condition = describeWmoCode(weatherCode) || (rainPct > 50 ? 'Rain window' : 'Clear / fair');
+    const windKmh = Number.isFinite(Number(cur.wind_speed_10m)) ? Math.round(Number(cur.wind_speed_10m)) : null;
+    const feelsLike = Number.isFinite(Number(cur.apparent_temperature))
+      ? Math.round(Number(cur.apparent_temperature))
+      : Math.round(Number(temp));
+    const precipMm = Number.isFinite(Number(cur.precipitation))
+      ? Number(Number(cur.precipitation).toFixed(1))
+      : 0;
+    const cloudCover = Number.isFinite(Number(cur.cloud_cover)) ? Math.round(Number(cur.cloud_cover)) : null;
+
+    const dailyTimes = Array.isArray(data.daily?.time) ? data.daily.time : [];
+    const dailyForecast = dailyTimes.slice(0, 7).map((dateStr, i) => {
+      const code = Number.isFinite(Number(data.daily?.weather_code?.[i])) ? Number(data.daily.weather_code[i]) : null;
+      return {
+        date: String(dateStr),
+        weather_code: code,
+        condition: describeWmoCode(code) || 'Fair',
+        temp_max_c: Number.isFinite(Number(data.daily?.temperature_2m_max?.[i]))
+          ? Math.round(Number(data.daily.temperature_2m_max[i]))
+          : Math.round(Number(temp)),
+        temp_min_c: Number.isFinite(Number(data.daily?.temperature_2m_min?.[i]))
+          ? Math.round(Number(data.daily.temperature_2m_min[i]))
+          : Math.round(Number(temp) - 6),
+        precipitation_mm: Number.isFinite(Number(data.daily?.precipitation_sum?.[i]))
+          ? Number(Number(data.daily.precipitation_sum[i]).toFixed(1))
+          : 0,
+        rain_probability_pct: Number.isFinite(Number(data.daily?.precipitation_probability_max?.[i]))
+          ? Math.round(Number(data.daily.precipitation_probability_max[i]))
+          : 0,
+        wind_speed_kmh: Number.isFinite(Number(data.daily?.wind_speed_10m_max?.[i]))
+          ? Math.round(Number(data.daily.wind_speed_10m_max[i]))
+          : null,
+      };
+    });
+
+    const summary =
+      rainPct > 50
+        ? `Live Open-Meteo: ${condition} · rain window ahead`
+        : windKmh !== null && windKmh >= 30
+          ? `Live Open-Meteo: ${condition} · breezy, hold spraying`
+          : `Live Open-Meteo: ${condition} · optimal field window`;
 
     return {
       source: 'Open-Meteo Live Cloud Weather',
       temperature_c: Math.round(Number(temp)),
+      feels_like_c: feelsLike,
       humidity_pct: Number.isFinite(Number(hum)) ? Math.round(Number(hum)) : 55,
       rain_probability_pct: rainPct,
-      soil_moisture_pct: Math.max(10, Math.min(90, soilPct)),
-      forecast: rainPct > 50 ? 'Live Open-Meteo: Rain window ahead' : 'Live Open-Meteo: Clear daylight · optimal field window',
+      precipitation_mm: precipMm,
+      wind_speed_kmh: windKmh,
+      cloud_cover_pct: cloudCover,
+      weather_code: weatherCode,
+      condition,
+      soil_moisture_pct: soilPct,
+      observed_at: cur.time || new Date().toISOString(),
+      timezone: data.timezone || 'UTC',
+      forecast: summary,
+      daily_forecast: dailyForecast,
+      alerts: buildWeatherAlerts({
+        temperature_c: temp,
+        rain_probability_pct: rainPct,
+        wind_speed_kmh: windKmh,
+        soil_moisture_pct: soilPct,
+        daily_forecast: dailyForecast,
+      }),
     };
   } catch {
     return fallbackWeatherForCentroid(numLat, numLng);

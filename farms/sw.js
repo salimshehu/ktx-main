@@ -1,4 +1,4 @@
-const CACHE_NAME = 'farms-offline-v22';
+const CACHE_NAME = 'farms-offline-v23';
 const APP_SHELL = [
   '/',
   '/index.html',
@@ -22,6 +22,7 @@ const APP_SHELL = [
   '/src/web/js/farms/navigator.js',
   '/src/web/js/farms/aiHealth.js',
   '/src/web/js/farms/insights.js',
+  '/src/web/js/farms/weather.js',
   '/src/shared/cropAdvisor.js',
   '/src/shared/farmHealthAI.js',
   '/src/shared/fieldNavigator.js',

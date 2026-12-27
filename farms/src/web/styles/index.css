@@ -1261,7 +1261,218 @@ h1, h2, h3, h4 {
   font-weight: 600;
 }
 
+.live-dashboard {
+  gap: 1.15rem;
+}
+
+.live-dashboard__header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 1rem;
+  flex-wrap: wrap;
+}
+
+.live-dashboard__meta {
+  font-family: var(--font-mono);
+  font-size: 0.74rem;
+  color: var(--ink-secondary);
+  margin-top: 0.25rem;
+}
+
+.live-status-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 1rem;
+}
+
+.live-panel {
+  background-color: #f4f2ea;
+  border: 1px solid var(--border-hairline);
+  border-radius: var(--radius-sm);
+  padding: 1rem 1.1rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+}
+
+.live-panel__top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+}
+
+.live-panel__hero {
+  font-family: var(--font-display);
+  font-size: 1.85rem;
+  font-weight: 600;
+  color: var(--ink-primary);
+  line-height: 1.15;
+  margin-top: 0.2rem;
+}
+
+.live-panel__outlook {
+  font-size: 0.88rem;
+  font-weight: 500;
+  color: var(--ink-primary);
+  line-height: 1.45;
+  margin-top: 0.25rem;
+}
+
+.live-panel__foot {
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  color: var(--ink-secondary);
+  margin-top: auto;
+  padding-top: 0.45rem;
+  border-top: 1px solid rgba(27, 67, 50, 0.1);
+}
+
+.live-badge {
+  font-family: var(--font-mono);
+  font-size: 0.66rem;
+  font-weight: 600;
+  letter-spacing: 0.03em;
+  padding: 0.2rem 0.5rem;
+  border-radius: 4px;
+  white-space: nowrap;
+}
+
+.live-badge--ok {
+  background: rgba(27, 67, 50, 0.12);
+  color: #1B4332;
+}
+
+.live-badge--warn {
+  background: rgba(184, 93, 59, 0.14);
+  color: #9A4628;
+}
+
+.live-badge--danger {
+  background: rgba(185, 28, 28, 0.12);
+  color: #991B1B;
+}
+
+.live-badge--info {
+  background: rgba(27, 67, 50, 0.07);
+  color: var(--ink-secondary);
+}
+
+.live-metrics-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.45rem;
+  margin-top: 0.55rem;
+}
+
+.live-metric {
+  background: rgba(255, 255, 255, 0.72);
+  border: 1px solid rgba(27, 67, 50, 0.08);
+  border-radius: 4px;
+  padding: 0.4rem 0.5rem;
+}
+
+.live-metric__label {
+  display: block;
+  font-family: var(--font-mono);
+  font-size: 0.62rem;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--ink-muted);
+}
+
+.live-metric__val {
+  display: block;
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: var(--ink-primary);
+  margin-top: 0.1rem;
+}
+
+.live-alerts {
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+  margin-top: 0.4rem;
+}
+
+.live-alert {
+  font-size: 0.78rem;
+  line-height: 1.4;
+  padding: 0.45rem 0.6rem;
+  border-radius: 4px;
+  border-left: 3px solid var(--accent-pine);
+  background: rgba(27, 67, 50, 0.06);
+  color: var(--ink-primary);
+}
+
+.live-alert--warning {
+  border-left-color: #B85D3B;
+  background: rgba(184, 93, 59, 0.1);
+}
+
+.live-alert--alert {
+  border-left-color: #991B1B;
+  background: rgba(185, 28, 28, 0.09);
+}
+
+.forecast-strip {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(110px, 1fr));
+  gap: 0.6rem;
+  overflow-x: auto;
+}
+
+.forecast-day {
+  background-color: #f4f2ea;
+  border: 1px solid var(--border-hairline);
+  border-radius: var(--radius-sm);
+  padding: 0.7rem 0.6rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+  text-align: center;
+}
+
+.forecast-day--today {
+  border-color: var(--accent-pine);
+  background-color: rgba(27, 67, 50, 0.06);
+}
+
+.forecast-day__date {
+  font-family: var(--font-mono);
+  font-size: 0.68rem;
+  font-weight: 600;
+  color: var(--ink-secondary);
+}
+
+.forecast-day__icon {
+  font-size: 1.35rem;
+  line-height: 1.25;
+}
+
+.forecast-day__cond {
+  font-size: 0.74rem;
+  color: var(--ink-secondary);
+  min-height: 2em;
+}
+
+.forecast-day__temps {
+  font-family: var(--font-display);
+  font-size: 0.98rem;
+  color: var(--ink-primary);
+}
+
+.forecast-day__meta {
+  font-family: var(--font-mono);
+  font-size: 0.64rem;
+  color: var(--ink-muted);
+}
+
 @media (max-width: 1024px) {
+  .live-status-grid,
   .hub-grid,
   .plans-grid {
     grid-template-columns: 1fr;

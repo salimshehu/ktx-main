@@ -11,6 +11,7 @@ import { createSatellitePanel } from './satellite.js';
 import { createObservationNavigator } from './navigator.js';
 import { createAiHealthPanel } from './aiHealth.js';
 import { createFarmInsights } from './insights.js';
+import { createWeatherDashboard } from './weather.js';
 
 export async function initFarmerHub() {
   const canvas = document.getElementById('walk-canvas');
@@ -49,8 +50,10 @@ export async function initFarmerHub() {
   hub.satellite = createSatellitePanel(hub);
   hub.navigator = createObservationNavigator(hub);
   hub.aiHealth = createAiHealthPanel(hub);
+  hub.weather = createWeatherDashboard(hub);
   hub.insights = createFarmInsights(hub);
 
+  hub.weather.init();
   hub.satellite.initMap();
   updateOfflineBadge();
 

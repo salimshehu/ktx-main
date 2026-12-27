@@ -23,20 +23,53 @@ test('getAIConfig and updateAIConfig clamp and persist configuration', () => {
   assert.equal(getAIConfig().model_version, 'tx-agronomy-ai-v2.4');
 });
 
-test('fetchLiveWeatherForCentroid parses Open-Meteo response and falls back offline', async () => {
+test('fetchLiveWeatherForCentroid parses Open-Meteo current conditions, 7-day forecast, alerts, and falls back offline', async () => {
   const mockOk = async () => ({
     ok: true,
     json: async () => ({
-      current: { temperature_2m: 31.4, relative_humidity_2m: 44 },
-      hourly: { precipitation_probability: [15], soil_moisture_0_to_1cm: [0.36] },
+      timezone: 'Africa/Lagos',
+      current: {
+        time: '2026-12-27T10:00',
+        temperature_2m: 31.4,
+        apparent_temperature: 33.1,
+        relative_humidity_2m: 44,
+        precipitation: 0,
+        weather_code: 2,
+        wind_speed_10m: 34.2,
+        cloud_cover: 35,
+      },
+      hourly: {
+        time: ['2026-12-27T09:00', '2026-12-27T10:00'],
+        precipitation_probability: [5, 15],
+        soil_moisture_0_to_1cm: [0.4, 0.36],
+      },
+      daily: {
+        time: ['2026-12-27', '2026-12-28'],
+        weather_code: [2, 80],
+        temperature_2m_max: [33.4, 30.2],
+        temperature_2m_min: [18.1, 19.5],
+        precipitation_sum: [0, 18.4],
+        precipitation_probability_max: [15, 75],
+        wind_speed_10m_max: [28.0, 22.0],
+      },
     }),
   });
   const live = await fetchLiveWeatherForCentroid(11.98, 8.52, { fetchImpl: mockOk });
   assert.equal(live.source, 'Open-Meteo Live Cloud Weather');
   assert.equal(live.temperature_c, 31);
+  assert.equal(live.feels_like_c, 33);
   assert.equal(live.humidity_pct, 44);
   assert.equal(live.rain_probability_pct, 15);
   assert.equal(live.soil_moisture_pct, 36);
+  assert.equal(live.wind_speed_kmh, 34);
+  assert.equal(live.cloud_cover_pct, 35);
+  assert.equal(live.condition, 'Partly cloudy');
+  assert.equal(live.timezone, 'Africa/Lagos');
+  assert.equal(live.daily_forecast.length, 2);
+  assert.equal(live.daily_forecast[1].condition, 'Light rain showers');
+  assert.equal(live.daily_forecast[1].precipitation_mm, 18.4);
+  assert.ok(live.alerts.some((a) => a.title.includes('High Wind')));
+  assert.ok(live.alerts.some((a) => a.title.includes('Rain Window')));
 
   const mockFail = async () => {
     throw new Error('Offline');
@@ -44,6 +77,8 @@ test('fetchLiveWeatherForCentroid parses Open-Meteo response and falls back offl
   const fb = await fetchLiveWeatherForCentroid(11.98, 8.52, { fetchImpl: mockFail });
   assert.equal(fb.source, 'deterministic-fallback');
   assert.ok(Number.isFinite(fb.temperature_c));
+  assert.equal(fb.daily_forecast.length, 7);
+  assert.ok(Array.isArray(fb.alerts));
 });
 
 test('runUnifiedAIEngineForFarm runs all co-engines, syncs observations, and saves snapshot', async () => {

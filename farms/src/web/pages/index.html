@@ -147,9 +147,59 @@
               <span><span class="app-badge__sub">iOS &amp; iCloud Sync</span>App Store</span>
             </a>
             <span class="app-badge" id="offline-status-bar" style="font-family: var(--font-mono); font-size: 0.78rem;">
-              Online Â· Offline Cache Ready
+              Online · Offline Cache Ready
             </span>
           </div>
+
+          <section class="hub-card live-dashboard" id="live-farmer-dashboard" aria-label="Current Weather, Crop Health and Forecast" style="margin-bottom: 1.5rem;">
+            <div class="live-dashboard__header">
+              <div>
+                <span class="eyebrow" style="font-size: 0.7rem;">Live Field Snapshot &amp; 7-Day Outlook</span>
+                <h2 style="font-size: 1.35rem; margin-top: 0.2rem;">Current Weather, Crop Health &amp; Forecast</h2>
+                <div id="dash-weather-location" class="live-dashboard__meta">Loading live weather...</div>
+              </div>
+              <button type="button" class="btn-sm" id="btn-refresh-weather">Refresh Weather</button>
+            </div>
+
+            <div class="live-status-grid">
+              <article class="live-panel" id="dash-weather-card">
+                <div class="live-panel__top">
+                  <span class="insight-tile__label">Weather Right Now</span>
+                  <span class="live-badge live-badge--info" id="dash-weather-source">Loading...</span>
+                </div>
+                <div class="live-panel__hero" id="dash-weather-temp">—</div>
+                <div class="insight-tile__sub" id="dash-weather-condition">Fetching current conditions...</div>
+                <div class="live-metrics-grid" id="dash-weather-metrics"></div>
+              </article>
+
+              <article class="live-panel" id="dash-crop-card">
+                <div class="live-panel__top">
+                  <span class="insight-tile__label">Crop Health Right Now</span>
+                  <span class="live-badge live-badge--info" id="dash-crop-status">Awaiting Farm</span>
+                </div>
+                <div class="live-panel__hero" id="dash-crop-score">—</div>
+                <div class="insight-tile__sub" id="dash-crop-ndvi">Select a registered farm to view NDVI, NDRE &amp; NDWI.</div>
+                <div class="insight-tile__sub" id="dash-crop-meta" style="margin-top: 0.35rem;"></div>
+                <div class="live-panel__foot" id="dash-crop-risks">Drought · Nutrient · Pest risks appear once a farm is selected.</div>
+              </article>
+
+              <article class="live-panel" id="dash-forecast-summary">
+                <div class="live-panel__top">
+                  <span class="insight-tile__label">Forecast &amp; Field Alerts</span>
+                  <span class="live-badge live-badge--info" id="dash-forecast-ndvi">14-Day NDVI: —</span>
+                </div>
+                <div class="live-panel__outlook" id="dash-forecast-note">Loading forecast summary...</div>
+                <div class="live-alerts" id="dash-weather-alerts"></div>
+              </article>
+            </div>
+
+            <div>
+              <div class="insight-tile__label" style="margin-bottom: 0.55rem;">7-Day Weather Forecast</div>
+              <div class="forecast-strip" id="dash-forecast-strip">
+                <div class="insight-tile" style="font-size: 0.82rem; color: var(--ink-secondary);">Loading 7-day forecast...</div>
+              </div>
+            </div>
+          </section>
 
           <div class="hub-grid">
             <form class="hub-card" id="farm-reg-form" novalidate>

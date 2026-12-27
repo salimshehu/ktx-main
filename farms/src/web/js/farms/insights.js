@@ -15,6 +15,8 @@ export function createFarmInsights(hub) {
         hub.cachedFarms = [];
         writeCache({ farms: [] });
         farmSelect.innerHTML = '<option value="">Sign in to view your farms</option>';
+        hub.weather?.renderCropHealthSignedOut();
+        await hub.weather?.loadPreviewWeather();
         return;
       }
       if (res.ok) {
@@ -28,6 +30,8 @@ export function createFarmInsights(hub) {
 
     if (!hub.cachedFarms.length) {
       farmSelect.innerHTML = '<option value="">No farms registered</option>';
+      hub.weather?.renderCropHealthNoFarm();
+      await hub.weather?.loadPreviewWeather();
       return;
     }
     farmSelect.innerHTML = hub.cachedFarms
@@ -97,6 +101,20 @@ export function createFarmInsights(hub) {
             })
           : null);
       if (ai) hub.aiHealth.renderAiHealthPrediction(ai, d.weather);
+      if (hub.weather) {
+        writeCache({ lastWeather: { farm_id: hub.activeFarm?.id, farm_name: d.farm_name, centroid: d.centroid, weather: d.weather } });
+        hub.weather.renderWeather(d.weather, {
+          locationLabel: d.farm_name,
+          centroid: d.centroid,
+          isPreview: false,
+        });
+        hub.weather.renderCropHealth({
+          farm: hub.activeFarm,
+          cropHealth: d.crop_health,
+          ai,
+          observations: hub.activeObservations,
+        });
+      }
       hub.satellite.updateSatelliteMap(hub.activeFarm, hub.activeObservations);
       if (d.centroid) hub.satellite.loadSentinel2Scenes(d.centroid);
     } else if (hub.activeFarm) {

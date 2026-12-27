@@ -8,7 +8,6 @@ import { initContactForm } from './site/contact.js';
 import { initHeroTelemetryCanvas } from './site/heroCanvas.js';
 import { initHausaLocalization } from './i18n/hausa.js';
 import { initUserRegistration } from './forms/registration.js';
-import { initFarmerHub } from './farms/hub.js';
 import { initTlogTRideConsole } from './tlog/tride.js';
 
 function registerServiceWorker() {
@@ -25,7 +24,6 @@ document.addEventListener('DOMContentLoaded', () => {
   const sectorApi = initSectorToggles();
   initHausaLocalization();
   initUserRegistration(sectorApi);
-  initFarmerHub();
   initSectorPreviews();
   initReviews();
   initMobileAppDownload();

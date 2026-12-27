@@ -24,19 +24,6 @@ export function applyLanguage(lang) {
     if (dict[key]) el.textContent = dict[key];
   });
 
-  const farmSubmit = document.getElementById('farm-submit-btn');
-  if (farmSubmit) farmSubmit.textContent = dict.farmSubmit;
-  const insightsH = document.querySelector('#farm-insights-panel h2');
-  if (insightsH) insightsH.textContent = dict.insightsTitle;
-  const obsH = document.querySelector('#obs-navigator-card h2');
-  if (obsH) obsH.textContent = dict.obsTitle;
-  const btnGps = document.getElementById('btn-obs-gps');
-  if (btnGps) btnGps.textContent = dict.takeMeThere;
-  const btnSim = document.getElementById('btn-obs-sim');
-  if (btnSim) btnSim.textContent = dict.simWalkStep;
-  const btnRes = document.getElementById('btn-obs-resolve');
-  if (btnRes) btnRes.textContent = dict.markResolved;
-
   const langName = detectedDialectInfo.languageName || 'Local Language';
   const dialectLabel = detectedDialectInfo.dialect ? ` (${detectedDialectInfo.dialect})` : '';
   const toggleText = currentLanguage !== 'en' ? 'Switch to English' : `Switch to ${langName}${dialectLabel}`;
@@ -74,12 +61,10 @@ export function updateDialectDetection(locationStr) {
 
 export function initHausaLocalization() {
   const userLoc = document.getElementById('user-location');
-  const farmLoc = document.getElementById('farm-location');
   const toggle1 = document.getElementById('btn-toggle-hausa');
   const toggle2 = document.getElementById('btn-toggle-hausa-ws');
 
   userLoc?.addEventListener('input', () => updateDialectDetection(userLoc.value));
-  farmLoc?.addEventListener('input', () => updateDialectDetection(farmLoc.value));
 
   const onToggle = () => {
     const targetCode = detectedDialectInfo.languageCode && detectedDialectInfo.languageCode !== 'en'

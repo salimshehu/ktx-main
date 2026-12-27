@@ -35,12 +35,8 @@ export function writeSyncQueue(queue) {
 }
 
 export function updateOfflineBadge() {
-  const el = document.getElementById('offline-status-bar');
-  if (!el) return;
   const qLen = readSyncQueue().length;
-  if (navigator.onLine) {
-    el.textContent = qLen ? `Online · Syncing (${qLen})` : 'Online · Offline Cache Ready';
-  } else {
-    el.textContent = `Offline Mode · ${qLen} queued`;
-  }
+  return navigator.onLine
+    ? qLen ? `Online · Syncing (${qLen})` : 'Online · Offline Cache Ready'
+    : `Offline Mode · ${qLen} queued`;
 }

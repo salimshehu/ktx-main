@@ -48,11 +48,11 @@ test('every DOM id referenced by the public JS exists in some page', () => {
   assert.deepEqual(missing, [], `missing DOM ids:\n${missing.join('\n')}`);
 });
 
-test('the farmS workspace is reachable without a ?launch= parameter', () => {
+test('the sector workspaces are reachable without a ?launch= parameter', () => {
   const indexHtml = readFileSync(join(PAGES, 'index.html'), 'utf8');
   const triggers = indexHtml.match(/data-open-sector="/g) || [];
-  assert.ok(triggers.length >= 8, `expected 8 sector triggers, found ${triggers.length}`);
-  for (const workspace of ['farms-workspace', 'tlog-workspace', 'biotx-workspace', 'techx-workspace']) {
+  assert.ok(triggers.length >= 6, `expected 6 sector triggers, found ${triggers.length}`);
+  for (const workspace of ['tlog-workspace', 'biotx-workspace', 'techx-workspace']) {
     assert.ok(indexHtml.includes(`id="${workspace}"`), `missing workspace ${workspace}`);
     assert.ok(
       indexHtml.includes(`data-open-sector="${workspace}"`),

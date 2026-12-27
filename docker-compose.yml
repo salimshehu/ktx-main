@@ -33,28 +33,8 @@ services:
       ADMIN_USERNAME: ${ADMIN_USERNAME:-admin}
       ADMIN_PASSWORD: ${ADMIN_PASSWORD:-change-this-admin-password}
       SESSION_SECRET: ${SESSION_SECRET:-change-this-long-random-session-secret}
-      FARM_API_URL: http://geospatial:8081
-
-  geospatial:
-    build:
-      context: ./backend
-    restart: unless-stopped
-    depends_on:
-      db:
-        condition: service_healthy
-    ports:
-      - "127.0.0.1:8081:8081"
-    environment:
-      NODE_ENV: production
-      DATABASE_URL: postgresql+psycopg://${POSTGRES_USER:-tx_user}:${POSTGRES_PASSWORD:-tx_pass}@db:5432/${POSTGRES_DB:-tx_limited}
-      SESSION_SECRET: ${SESSION_SECRET:-change-this-long-random-session-secret}
-      PUBLIC_DOMAIN: ${PUBLIC_DOMAIN:-localhost}
-      ADMIN_DOMAIN: ${ADMIN_DOMAIN:-admin.localhost}
-      PLANETARY_COMPUTER_STAC_URL: https://planetarycomputer.microsoft.com/api/stac/v1
-      SATELLITE_COLLECTIONS: sentinel-2-l2a,landsat-c2-l2
-    command: >
-      sh -c "alembic upgrade head &&
-             uvicorn app.main:app --host 0.0.0.0 --port 8081"
+      FARM_API_URL: ${FARM_API_URL:-}
+    # Geospatial service moved to ./farms/backend
 
 volumes:
   pg_data:

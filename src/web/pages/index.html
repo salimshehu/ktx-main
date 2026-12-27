@@ -1,10 +1,10 @@
-<!DOCTYPE html>
+﻿<!DOCTYPE html>
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>TX</title>
-  <meta name="description" content="TX — Your tech solution for every sector." />
+  <meta name="description" content="TX â€” Your tech solution for every sector." />
   <link rel="icon" type="image/svg+xml" href="/assets/ton618.svg" />
   <link rel="alternate icon" type="image/gif" href="/assets/ton618_sketch.gif" />
   <link rel="manifest" href="/manifest.webmanifest" />
@@ -88,7 +88,7 @@
             Your tech solution for every sector.
           </p>
           <p style="color: var(--ink-secondary); max-width: 50ch;">
-            Higher yields on the farm. Smarter extraction in the mine. Faster breakthroughs in the lab. Instant intelligence at the edge—engineered to multiply what your team can achieve.
+            Higher yields on the farm. Smarter extraction in the mine. Faster breakthroughs in the lab. Instant intelligence at the edgeâ€”engineered to multiply what your team can achieve.
           </p>
         </div>
 
@@ -195,292 +195,10 @@
         </div>
 
         <!-- farmS Workspace -->
-        <div class="sector-workspace" id="farms-workspace" hidden>
-          <div style="margin-bottom: 1.25rem;">
-            <span class="eyebrow">farmS · Precision Agriculture</span>
-            <h2 class="section-title" style="font-size: clamp(1.4rem, 2.2vw, 1.85rem); margin-top: 0.25rem;">Turn every hectare into peak harvest.</h2>
-            <p style="color: var(--ink-secondary); max-width: 64ch; margin-top: 0.35rem;">
-              Walk your boundary once—online or offline. Unlock instant crop recommendations, hyperlocal weather alerts, and GPS guidance straight to every field observation.
-            </p>
-          </div>
-          <div class="app-badges" aria-label="farmS Mobile App" style="margin-bottom: 1.5rem;">
-            <a href="#farm-reg-form" class="app-badge" id="badge-google-play">
-              <span>&#9654;</span>
-              <span><span class="app-badge__sub">Android Field App</span>Google Play</span>
-            </a>
-            <a href="#farm-reg-form" class="app-badge" id="badge-icloud">
-              <span>&#9729;</span>
-              <span><span class="app-badge__sub">iOS &amp; iCloud Sync</span>App Store</span>
-            </a>
-            <span class="app-badge" id="offline-status-bar" style="font-family: var(--font-mono); font-size: 0.78rem;">
-              Online · Offline Cache Ready
-            </span>
-          </div>
-
-          <div class="hub-grid">
-            <form class="hub-card" id="farm-reg-form" novalidate>
-              <h2 style="font-size: 1.25rem;" data-i18n="farmRegTitle">Register Farmer &amp; Farm</h2>
-              <p id="farm-signin-hint" class="hub-card__note" style="margin: -0.5rem 0 0.25rem;">
-                <a href="/register?service=farmS">Sign in or create a free account</a> to register farms and see your field records.
-              </p>
-              <div class="form-row">
-                <div class="form-field">
-                  <label for="farm-farmer-name">Farmer Full Name</label>
-                  <input type="text" id="farm-farmer-name" name="farmer_name" placeholder="Amina Bello" required />
-                </div>
-                <div class="form-field">
-                  <label for="farm-phone">Phone Number</label>
-                  <input type="tel" id="farm-phone" name="phone_number" placeholder="+234 803 451 9021" required />
-                </div>
-              </div>
-
-              <div class="form-row">
-                <div class="form-field">
-                  <label for="farm-location">Location (State / LGA / Town)</label>
-                  <input type="text" id="farm-location" name="location" placeholder="Kano, Dawakin Tofa" required />
-                </div>
-                <div class="form-field">
-                  <label for="farm-name">Farm / Plot Name</label>
-                  <input type="text" id="farm-name" name="farm_name" placeholder="Zaria South Plot" required />
-                </div>
-              </div>
-
-              <div class="form-row">
-                <div class="form-field">
-                  <label for="farm-id-type">Verifiable ID Type</label>
-                  <select id="farm-id-type" name="id_type" required>
-                    <option value="NIN">National Identification Number (NIN)</option>
-                    <option value="Voter's Card">Permanent Voter's Card (PVC)</option>
-                    <option value="National Passport">International / National Passport</option>
-                    <option value="Driver's License">Driver's License</option>
-                  </select>
-                </div>
-                <div class="form-field">
-                  <label for="farm-id-number">NIN / ID Number (Validated Later)</label>
-                  <input type="text" id="farm-id-number" name="id_number" placeholder="48291038471" required />
-                </div>
-              </div>
-
-              <div class="form-row">
-                <div class="form-field">
-                  <label for="farm-crop">Crop</label>
-                  <select id="farm-crop" name="crop_type">
-                    <option value="Maize">Maize</option>
-                    <option value="Rice">Rice</option>
-                    <option value="Sorghum">Sorghum</option>
-                    <option value="Soybean">Soybean</option>
-                    <option value="Cassava">Cassava</option>
-                  </select>
-                </div>
-                <div class="form-field">
-                  <label for="farm-plan">Plan</label>
-                  <select id="farm-plan" name="plan_tier">
-                    <option value="free">Free Tier (Weather + Basic NDVI)</option>
-                    <option value="pro">Pro Subscription ($12/mo)</option>
-                    <option value="enterprise">Enterprise / Cooperative</option>
-                  </select>
-                </div>
-              </div>
-
-              <div class="walk-mapper">
-                <div class="walk-mapper__toolbar">
-                  <span class="eyebrow" style="font-size: 0.7rem;">Walk-Around Perimeter GPS</span>
-                  <div style="display: flex; gap: 0.4rem;">
-                    <button type="button" class="btn-sm" id="btn-sim-walk">Simulate Walk</button>
-                    <button type="button" class="btn-sm" id="btn-device-gps">Device GPS</button>
-                    <button type="button" class="btn-sm" id="btn-clear-walk">Clear</button>
-                  </div>
-                </div>
-                <canvas id="walk-canvas" class="walk-canvas" width="520" height="170" aria-label="Walk-around farm boundary"></canvas>
-                <div class="walk-coords-meta">
-                  <span id="walk-points-count">0 points</span>
-                  <strong id="walk-area-display">0.00 ha</strong>
-                </div>
-                <div id="walk-crop-preview" style="font-family: var(--font-mono); font-size: 0.76rem; color: var(--accent-pine); padding-top: 0.25rem;">
-                  Map &ge; 3 boundary points to preview historical crop suitability.
-                </div>
-              </div>
-
-              <button type="submit" class="btn btn--primary" id="farm-submit-btn">Register Farm &rarr;</button>
-              <div class="form-feedback" id="farm-reg-feedback" role="status" aria-live="polite"></div>
-            </form>
-
-            <div class="hub-card" id="farm-insights-panel">
-              <div style="display: flex; justify-content: space-between; align-items: center; gap: 0.75rem; flex-wrap: wrap;">
-                <h2 style="font-size: 1.25rem;">Crop Health &amp; Suitability</h2>
-                <select id="registered-farm-select" aria-label="Select registered farm" style="padding: 0.4rem 0.65rem; border: 1px solid var(--border-strong); border-radius: 4px; background: var(--bg-primary); font-size: 0.82rem;">
-                  <option value="">Loading farms...</option>
-                </select>
-              </div>
-              <div id="farm-meta-bar" style="font-family: var(--font-mono); font-size: 0.75rem; color: var(--ink-secondary);"></div>
-              <div class="insights-grid">
-                <div class="insight-tile">
-                  <div class="insight-tile__label">Weather</div>
-                  <div class="insight-tile__val" id="ins-temp">—</div>
-                  <div class="insight-tile__sub" id="ins-forecast">—</div>
-                </div>
-                <div class="insight-tile">
-                  <div class="insight-tile__label">Crop Health</div>
-                  <div class="insight-tile__val" id="ins-ndvi">—</div>
-                  <div class="insight-tile__sub" id="ins-ndvi-status">—</div>
-                </div>
-                <div class="insight-tile">
-                  <div class="insight-tile__label">Best Suited Crop</div>
-                  <div class="insight-tile__val" id="ins-best-crop">—</div>
-                  <div class="insight-tile__sub" id="ins-best-crop-sub">Historical moisture &amp; NPK</div>
-                </div>
-                <div class="insight-tile">
-                  <div class="insight-tile__label">Soil Moisture</div>
-                  <div class="insight-tile__val" id="ins-moisture">—</div>
-                  <div class="insight-tile__sub" id="ins-irrigation">—</div>
-                </div>
-              </div>
-              <div class="insight-tile">
-                <div class="insight-tile__label">Pest &amp; Agronomist Advisory</div>
-                <div class="insight-tile__val" style="font-size: 0.95rem;" id="ins-pest">—</div>
-                <div class="insight-tile__sub" id="ins-agronomist">—</div>
-              </div>
-            </div>
-          </div>
-
-          <div class="hub-card" id="obs-navigator-card" style="margin-top: 1.5rem;">
-            <div style="display: flex; justify-content: space-between; align-items: center; gap: 1rem; flex-wrap: wrap;">
-              <div>
-                <span class="eyebrow" style="font-size: 0.7rem;">In-Field Observation Navigation (Offline-Ready)</span>
-                <h2 style="font-size: 1.25rem; margin-top: 0.2rem;">Field Observation Navigator</h2>
-              </div>
-              <select id="obs-select" aria-label="Select field observation" style="padding: 0.45rem 0.75rem; border: 1px solid var(--border-strong); border-radius: 4px; background: var(--bg-primary); font-size: 0.85rem;">
-                <option value="">Loading observations...</option>
-              </select>
-            </div>
-
-            <div class="hub-grid" style="gap: 1.25rem; align-items: center;">
-              <canvas id="obs-nav-canvas" class="walk-canvas" width="520" height="200" aria-label="Farm boundary and observation GPS map"></canvas>
-              <div style="display: flex; flex-direction: column; gap: 0.85rem;">
-                <div class="insight-tile">
-                  <div class="insight-tile__label">Turn-by-Turn Field Guidance</div>
-                  <div class="insight-tile__val" style="font-size: 1.05rem;" id="obs-nav-guidance">Select an observation to start navigation.</div>
-                  <div class="insight-tile__sub" id="obs-nav-details">—</div>
-                </div>
-                <div style="display: flex; gap: 0.5rem; flex-wrap: wrap;">
-                  <button type="button" class="btn btn--primary" id="btn-obs-gps" style="padding: 0.6rem 1rem; font-size: 0.85rem;">Take Me There (GPS)</button>
-                  <button type="button" class="btn btn--secondary" id="btn-obs-sim" style="padding: 0.6rem 1rem; font-size: 0.85rem;">Simulate Walk Step</button>
-                  <button type="button" class="btn-sm" id="btn-obs-resolve">Mark Resolved</button>
-                </div>
-              </div>
-            </div>
-          </div>
-
-          <div class="hub-card" id="satellite-imagery-card" style="margin-top: 1.5rem;">
-            <div style="display: flex; justify-content: space-between; align-items: center; gap: 1rem; flex-wrap: wrap;">
-              <div>
-                <span class="eyebrow" style="font-size: 0.7rem;">Free &amp; Highest-Resolution Orbital Feeds (0.3m–10m)</span>
-                <h2 style="font-size: 1.25rem; margin-top: 0.2rem;">Live Satellite Imagery &amp; Sentinel-2 Passes</h2>
-              </div>
-              <div style="display: flex; gap: 0.5rem; align-items: center; flex-wrap: wrap;">
-                <select id="sat-layer-select" aria-label="Select satellite imagery layer" style="padding: 0.45rem 0.75rem; border: 1px solid var(--border-strong); border-radius: 4px; background: var(--bg-primary); font-size: 0.82rem;">
-                  <option value="esri-world-imagery">Esri World Imagery (0.3m–0.5m HD)</option>
-                  <option value="esri-clarity">Esri Clarity (0.3m Sharp Ortho)</option>
-                  <option value="sentinel2-cloudless">Copernicus Sentinel-2 Cloudless (10m)</option>
-                  <option value="osm-reference">OpenStreetMap Reference</option>
-                </select>
-                <button type="button" class="btn-sm" id="btn-sync-sentinel">Sync Sentinel-2 Pass</button>
-              </div>
-            </div>
-
-            <div id="sat-map-meta" style="font-family: var(--font-mono); font-size: 0.75rem; color: var(--ink-secondary); margin-top: 0.6rem;">
-              Loading high-resolution satellite basemap...
-            </div>
-
-            <div id="sat-map" style="width: 100%; height: 360px; margin-top: 0.75rem; border-radius: 8px; border: 1px solid var(--border-hairline); overflow: hidden; background: #102018;"></div>
-
-            <div style="margin-top: 1rem;">
-              <div class="insight-tile__label" style="margin-bottom: 0.45rem;">Recent Copernicus Sentinel-2 L2A Passes (10m Multispectral · Element84 STAC)</div>
-              <div id="sat-scenes-strip" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 0.65rem;">
-                <div class="insight-tile" style="font-size: 0.82rem; color: var(--ink-secondary);">Select a farm to query latest cloud-free Sentinel-2 passes.</div>
-              </div>
-            </div>
-          </div>
-
-          <div class="hub-card" id="ai-health-card" style="margin-top: 1.5rem;">
-            <div style="display: flex; justify-content: space-between; align-items: center; gap: 1rem; flex-wrap: wrap;">
-              <div>
-                <span class="eyebrow" style="font-size: 0.7rem;">Multi-Season Satellite + Weather AI</span>
-                <h2 style="font-size: 1.25rem; margin-top: 0.2rem;">AI Satellite &amp; Weather Health Predictor</h2>
-              </div>
-              <span id="ai-health-status" style="font-family: var(--font-mono); font-size: 0.78rem; padding: 0.3rem 0.65rem; border-radius: 4px; background: rgba(27, 67, 50, 0.1); color: #1B4332; font-weight: 600;">Analyzing field...</span>
-            </div>
-
-            <div class="insights-grid" style="margin-top: 1rem;">
-              <div class="insight-tile">
-                <div class="insight-tile__label">Predicted Health Score</div>
-                <div class="insight-tile__val" id="ai-health-score">—</div>
-                <div class="insight-tile__sub" id="ai-prev-crops">Previous crops: —</div>
-              </div>
-              <div class="insight-tile">
-                <div class="insight-tile__label">14-Day NDVI Forecast</div>
-                <div class="insight-tile__val" id="ai-ndvi-14d">—</div>
-                <div class="insight-tile__sub" id="ai-spectral-summary">NDVI / NDRE / NDWI</div>
-              </div>
-              <div class="insight-tile">
-                <div class="insight-tile__label">Detected Field Yield</div>
-                <div class="insight-tile__val" id="ai-yield-val">—</div>
-                <div class="insight-tile__sub" id="ai-yield-sub">From NDVI, NDRE &amp; NDWI</div>
-              </div>
-              <div class="insight-tile">
-                <div class="insight-tile__label">Stress Risk Probabilities</div>
-                <div class="insight-tile__val" style="font-size: 0.98rem;" id="ai-risk-breakdown">—</div>
-                <div class="insight-tile__sub">Drought · Nutrient · Pest &amp; Disease</div>
-              </div>
-            </div>
-
-            <div class="insight-tile" style="margin-top: 0.85rem;">
-              <div class="insight-tile__label">AI Field Interpretation</div>
-              <p id="ai-interpretation" style="margin: 0.35rem 0 0; font-size: 0.92rem; line-height: 1.5; color: var(--ink-primary);">Select or demarcate a farm to run AI interpretation.</p>
-            </div>
-
-            <div class="insight-tile" style="margin-top: 0.85rem;">
-              <div class="insight-tile__label">Actionable Prescriptions</div>
-              <ul id="ai-prescriptions" style="margin: 0.4rem 0 0; padding-left: 1.2rem; font-size: 0.88rem; line-height: 1.5; color: var(--ink-secondary);">
-                <li>Awaiting farm telemetry...</li>
-              </ul>
-            </div>
-
-            <div class="insight-tile" style="margin-top: 0.85rem; border-left: 3px solid #1B4332;">
-              <div style="display: flex; justify-content: space-between; align-items: center; gap: 0.75rem; flex-wrap: wrap;">
-                <div class="insight-tile__label">AI Recommendation Engine</div>
-                <span id="ai-rec-strategy" style="font-family: var(--font-mono); font-size: 0.74rem; font-weight: 600; color: #1B4332;">—</span>
-              </div>
-
-              <div id="ai-fert-decision" style="margin-top: 0.65rem; padding: 0.65rem 0.75rem; border-radius: 4px; background: rgba(27, 67, 50, 0.06); border: 1px solid rgba(27, 67, 50, 0.16);">
-                <div style="font-family: var(--font-mono); font-size: 0.72rem; font-weight: 600; color: #1B4332;">FERTILIZER DECISION</div>
-                <div style="font-size: 0.86rem; color: var(--ink-primary); margin-top: 0.25rem;">Awaiting field telemetry...</div>
-              </div>
-
-              <div id="ai-water-plan" style="margin-top: 0.65rem; padding: 0.65rem 0.75rem; border-radius: 4px; background: rgba(27, 67, 50, 0.04); border: 1px solid rgba(27, 67, 50, 0.14);">
-                <div style="font-family: var(--font-mono); font-size: 0.72rem; font-weight: 600; color: #1B4332;">WATERLOGGING &amp; WATER STRESS CORRECTION</div>
-                <div style="font-size: 0.84rem; color: var(--ink-secondary); margin-top: 0.25rem;">Awaiting moisture telemetry...</div>
-              </div>
-
-              <div style="margin-top: 0.75rem;">
-                <div class="insight-tile__label" style="margin-bottom: 0.35rem;">Farm Regions Needing Attention (Navigate &amp; Control)</div>
-                <div id="ai-attention-zones" style="display: flex; flex-direction: column; gap: 0.55rem;"></div>
-              </div>
-
-              <div id="ai-rec-actions" style="margin-top: 0.65rem; display: flex; flex-direction: column; gap: 0.55rem;"></div>
-              <div style="margin-top: 0.75rem; padding-top: 0.65rem; border-top: 1px solid rgba(27, 67, 50, 0.12);">
-                <div class="insight-tile__label" style="margin-bottom: 0.35rem;">Next-Cycle Crop Recommendations (AI-Ranked)</div>
-                <div id="ai-rec-crops" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 0.55rem;"></div>
-              </div>
-            </div>
-          </div>
-        </div>
-
-        <!-- Tlog Workspace -->
         <div class="sector-workspace" id="tlog-workspace" hidden>
           <div class="sector-interactive-card" style="background-color: #ffffff;">
             <div class="telemetry-header">
-              <span class="telemetry-title">Tlog · Fleet Dispatch, Cargo &amp; Last-Mile Logistics.</span>
+              <span class="telemetry-title">Tlog Â· Fleet Dispatch, Cargo &amp; Last-Mile Logistics.</span>
               <span class="telemetry-status">TLOG LIVE</span>
             </div>
             <div class="filter-bar" role="group" aria-label="Tlog Service Mode" style="margin-block: 1rem;">
@@ -513,7 +231,7 @@
         <div class="sector-workspace" id="biotx-workspace" hidden>
           <div class="sector-interactive-card" style="background-color: #ffffff;">
             <div class="telemetry-header">
-              <span class="telemetry-title">Biotx · From Microfluidic Discovery to Field-Proven Results</span>
+              <span class="telemetry-title">Biotx Â· From Microfluidic Discovery to Field-Proven Results</span>
               <span class="telemetry-status">CULTURE OPTIMAL</span>
             </div>
             <div class="filter-bar" role="group" aria-label="Biotx Assay Mode" style="margin-block: 1rem;">
@@ -544,7 +262,7 @@
         <div class="sector-workspace" id="techx-workspace" hidden>
           <div class="sector-interactive-card" style="background-color: #ffffff;">
             <div class="telemetry-header">
-              <span class="telemetry-title">techx · Zero-Cloud Intelligence. Instant Field Decisions.</span>
+              <span class="telemetry-title">techx Â· Zero-Cloud Intelligence. Instant Field Decisions.</span>
               <span class="telemetry-status">HUMAN-IN-LOOP</span>
             </div>
             <div class="filter-bar" role="group" aria-label="techx Model Mode" style="margin-block: 1rem;">
@@ -628,10 +346,10 @@
           <div class="form-field">
             <label for="partner-division">Division</label>
             <select id="partner-division" name="division" required>
-              <option value="farmS">farmS — Precision Agriculture</option>
-              <option value="Tlog">Tlog — Logistics &amp; Mobility</option>
-              <option value="techx">techx — AI &amp; Edge Compute</option>
-              <option value="Biotx">Biotx — Biotechnology</option>
+              <option value="farmS">farmS â€” Precision Agriculture</option>
+              <option value="Tlog">Tlog â€” Logistics &amp; Mobility</option>
+              <option value="techx">techx â€” AI &amp; Edge Compute</option>
+              <option value="Biotx">Biotx â€” Biotechnology</option>
             </select>
           </div>
 

@@ -9,14 +9,10 @@ import {
 } from './http/security.js';
 import { sendJson } from './http/respond.js';
 import { readJsonBody } from './http/body.js';
-import { proxyToFarmApi } from './http/proxy.js';
-import { startSatelliteSyncScheduler, DEFAULT_SYNC_INTERVAL_MS } from './services/satelliteSync.js';
 import { handleAdminRoutes } from './routes/admin.js';
 import { handlePublicStatic } from './routes/public.js';
 import { handleAuthRoutes } from './routes/auth.js';
-import { handleFarmsRoutes } from './routes/farms.js';
 import { handleTlogRoutes } from './routes/tlog.js';
-import { handleAiRoutes } from './routes/ai.js';
 import { handleMiscRoutes } from './routes/misc.js';
 
 const server = http.createServer(async (req, res) => {
@@ -67,14 +63,8 @@ const server = http.createServer(async (req, res) => {
     }
 
     if (await handlePublicStatic(ctx)) return;
-    if (url.pathname.startsWith('/api/v1/')) {
-      await proxyToFarmApi(ctx);
-      return;
-    }
     if (await handleAuthRoutes(ctx)) return;
-    if (await handleFarmsRoutes(ctx)) return;
     if (await handleTlogRoutes(ctx)) return;
-    if (await handleAiRoutes(ctx)) return;
     if (await handleMiscRoutes(ctx)) return;
 
     sendJson(res, 404, { error: 'Not found' }, secHeaders);
@@ -85,9 +75,6 @@ const server = http.createServer(async (req, res) => {
 
 await assertProductionSecrets();
 await initDatabase();
-startSatelliteSyncScheduler(pool, {
-  intervalMs: Number(process.env.SAT_SYNC_INTERVAL_MS || DEFAULT_SYNC_INTERVAL_MS),
-});
 
 server.listen(PORT, '0.0.0.0', () => {
   console.log(`TX Host-Routed Server running on port ${PORT}`);

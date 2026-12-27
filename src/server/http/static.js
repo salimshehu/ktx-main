@@ -19,7 +19,7 @@ const MIME_TYPES = {
 const PUBLIC_STATIC = [
   { pattern: /^\/(?:index\.html)?$/, file: 'src/web/pages/index.html' },
   { pattern: /^\/register(?:\.html)?$/, file: 'src/web/pages/register.html' },
-  { pattern: /^\/(farms|tlog|biotx|techx|vmines)(?:\.html)?$/, file: 'src/web/pages/$1.html' },
+  { pattern: /^\/(tlog|biotx|techx|vmines)(?:\.html)?$/, file: 'src/web/pages/$1.html' },
   { pattern: /^\/index\.css$/, file: 'src/web/styles/index.css' },
   { pattern: /^\/main\.js$/, file: 'src/web/js/main.js' },
   { pattern: /^\/src\/shared\/([A-Za-z0-9_.-]+)\.js$/, file: 'src/shared/$1.js' },
